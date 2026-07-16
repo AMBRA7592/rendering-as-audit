@@ -3,7 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- CSP enforces the footer's "no tracking, no external requests" claim: nothing may load from the network. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Rendering as Audit — Public Demonstration</title>
+<meta name="description" content="Interactive companion artifact to Brandes (2026), 'Rendering as Audit' (SSRN 6612663): decomposition, source provenance, protocol flags, and falsification criteria embedded in the rendered output.">
+<link rel="canonical" href="https://ambra7592.github.io/rendering-as-audit/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext x='16' y='25' font-family='Georgia,serif' font-size='26' text-anchor='middle' fill='%233c556f'%3E%CE%BA%3C/text%3E%3C/svg%3E">
+<meta property="og:title" content="Rendering as Audit — Public Demonstration">
+<meta property="og:description" content="The paper's own test case: an interactive artifact that embeds scoring decomposition, source provenance, protocol flags, and falsification criteria in the rendered output. Companion to Brandes (2026), SSRN 6612663.">
+<meta property="og:url" content="https://ambra7592.github.io/rendering-as-audit/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
 <style>
   :root {
     --fg: #1a1a1a;
@@ -17,6 +27,7 @@
     --flag-bg: #fdf7f6;
     --hover-bg: #f0f4f8;
     --link: #2d4359;
+    --pass: #2e6b46;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -31,10 +42,13 @@
     margin: 0 auto;
   }
 
+  :focus-visible { outline: 2px solid var(--bar); outline-offset: 2px; }
+
   header { margin-bottom: 40px; padding-bottom: 24px; border-bottom: 1px solid var(--fg); }
   .slug { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: var(--muted); margin-bottom: 10px; }
   h1 { font-size: 26px; font-weight: 400; margin-bottom: 8px; line-height: 1.25; }
   .subtitle { font-style: italic; color: var(--muted); font-size: 14px; max-width: 740px; }
+  .subtitle a { color: var(--link); }
 
   .intro { margin: 32px 0 48px; padding: 20px 24px; background: var(--subtle-bg); border-left: 3px solid var(--fg); font-size: 14px; line-height: 1.65; }
   .intro p + p { margin-top: 10px; }
@@ -43,6 +57,8 @@
   h2 { font-size: 18px; font-weight: 400; margin: 48px 0 6px; }
   h2 .section-num { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: var(--muted); display: block; margin-bottom: 4px; }
   .section-sub { font-style: italic; color: var(--muted); font-size: 13px; margin-bottom: 24px; }
+
+  .noscript-warn { margin: 24px 0; padding: 16px 20px; border: 1px solid var(--flag); background: var(--flag-bg); font-size: 14px; }
 
   /* ---- Compare view ---- */
   .compare-grid {
@@ -53,8 +69,9 @@
     border-bottom: 1px solid var(--fg);
     margin-top: 16px;
   }
-  .compare-grid > div { padding: 10px 14px; border-bottom: 1px solid #eee; }
-  .compare-grid > div:nth-last-child(-n+3) { border-bottom: none; }
+  .grid-row { display: contents; }
+  .compare-grid .grid-row > div { padding: 10px 14px; border-bottom: 1px solid #eee; }
+  .compare-grid .grid-row:last-of-type > div { border-bottom: none; }
 
   .hdr { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11px; letter-spacing: 0.08em; color: var(--muted); padding: 14px 14px 10px !important; border-bottom: 1px solid var(--line) !important; }
   .case-hdr { font-weight: 700; color: var(--fg); font-size: 13px; font-family: Georgia, serif; letter-spacing: 0; }
@@ -62,7 +79,7 @@
 
   .row-label { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 13px; }
   .row-num { display: inline-block; width: 22px; color: var(--subtle); }
-  .row-zero .row-label { color: var(--subtle); font-style: italic; }
+  .row-zero.row-label, .row-zero .row-label { color: var(--subtle); font-style: italic; }
   .row-flag { background: var(--flag-bg); }
 
   .cell {
@@ -74,12 +91,14 @@
     font-size: 12px;
     padding: 10px 14px !important;
   }
+  .col-label { display: none; }
 
   .bar-container {
     position: relative;
     height: 12px;
     background: transparent;
     border-radius: 2px;
+    overflow: hidden;
   }
   .bar {
     position: absolute;
@@ -98,7 +117,7 @@
     color: var(--flag);
     font-weight: 700;
     font-family: Georgia, serif;
-    cursor: help;
+    cursor: pointer;
     margin-left: 4px;
     font-size: 13px;
   }
@@ -159,6 +178,37 @@
   .prediction-grid { display: grid; grid-template-columns: 160px 1fr; gap: 6px 16px; font-size: 13px; font-family: 'Helvetica Neue', Arial, sans-serif; padding-top: 12px; border-top: 1px solid var(--line); }
   .prediction-grid dt { color: var(--muted); font-weight: 600; }
   .prediction-grid dd { color: var(--fg); }
+  .review-log { list-style: none; padding: 0; margin: 0; }
+  .review-log li { padding: 2px 0; }
+  .review-log .log-date { font-variant-numeric: tabular-nums; font-weight: 600; margin-right: 8px; }
+
+  /* ---- Scope ---- */
+  .scope-list { font-size: 14px; line-height: 1.65; padding-left: 20px; margin-top: 12px; }
+  .scope-list li { margin-bottom: 8px; }
+  .scope-list .scope-tag { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; padding: 1px 6px; border: 1px solid var(--line); border-radius: 2px; margin-right: 6px; white-space: nowrap; }
+  .scope-in { color: var(--pass); border-color: var(--pass) !important; }
+  .scope-out { color: var(--muted); }
+
+  /* ---- Self-audit panel ---- */
+  .audit-panel { margin-top: 16px; border: 1px solid var(--line); }
+  .audit-summary { padding: 14px 24px; font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 13px; font-weight: 700; border-bottom: 1px solid var(--line); }
+  .audit-summary.all-pass { color: var(--pass); }
+  .audit-summary.has-fail { color: var(--flag); background: var(--flag-bg); }
+  .audit-checks { list-style: none; padding: 0; margin: 0; }
+  .audit-checks li { display: grid; grid-template-columns: 56px 110px 1fr; gap: 12px; padding: 10px 24px; border-bottom: 1px solid #eee; font-size: 13px; align-items: baseline; }
+  .audit-checks li:last-child { border-bottom: none; }
+  .audit-verdict { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; }
+  .audit-verdict.pass { color: var(--pass); }
+  .audit-verdict.fail { color: var(--flag); }
+  .audit-id { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11px; color: var(--muted); font-weight: 600; }
+  .audit-note { font-size: 13px; color: var(--muted); font-style: italic; margin-top: 12px; }
+
+  /* ---- Machine-readable view ---- */
+  .jsonview { margin-top: 16px; border: 1px solid var(--line); }
+  .jsonview summary { cursor: pointer; padding: 12px 24px; font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 13px; font-weight: 600; }
+  .jsonview pre { overflow-x: auto; background: var(--subtle-bg); border-top: 1px solid var(--line); padding: 16px 24px; font-size: 12px; line-height: 1.5; }
+  .jsonview .json-actions { padding: 8px 24px; font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 12px; border-top: 1px solid var(--line); }
+  .jsonview .json-actions a { color: var(--link); }
 
   /* ---- Principles annotations ---- */
   .principle-marks { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11px; color: var(--muted); }
@@ -166,13 +216,17 @@
 
   footer { margin-top: 80px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); line-height: 1.6; }
   footer a { color: var(--link); }
+  footer p + p { margin-top: 10px; }
 
   @media (max-width: 740px) {
     body { padding: 24px 16px 60px; }
     .compare-grid { grid-template-columns: 1fr; }
     .kappa-row { grid-template-columns: 1fr; }
     .kappa-row > div { padding: 4px 14px; }
-    .hdr:nth-child(1) { display: none; }
+    .hdr-component { display: none; }
+    .col-label { display: block; grid-column: 1 / -1; font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: var(--subtle); text-transform: uppercase; }
+    .audit-checks li { grid-template-columns: 56px 1fr; }
+    .audit-checks li .audit-id { grid-column: 2; }
   }
 </style>
 </head>
@@ -181,40 +235,47 @@
 <header>
   <div class="slug">RENDERING AS AUDIT · PUBLIC DEMONSTRATION</div>
   <h1>Compare-view as audit instrument</h1>
-  <p class="subtitle">Interactive demonstration accompanying <em>Rendering as Audit: Interactive Visualization as Methodological Verification for Composite-Index and Expert-Coded Research</em> (Brandes, 2026).</p>
+  <p class="subtitle">Interactive demonstration accompanying <a href="https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6612663"><em>Rendering as Audit: Interactive Visualization as Methodological Verification for Composite-Index and Expert-Coded Research</em></a> (Brandes, 2026 — SSRN working paper 6612663).</p>
 </header>
 
 <div class="intro">
   <p>This page is the artifact the paper's argument requires. The paper claims that for scored-measurement research, verification can be embedded in the rendered presentation rather than housed in separate codebooks and appendices. A static PDF cannot demonstrate that claim against itself. This page can.</p>
-  <p>Each element below implements one of the paper's five design principles. <strong>Hover over confidence dots</strong> to see the source base supporting a component score (Principle 2). <strong>Hover over the</strong> <span style="color: var(--flag); font-weight: 700;">†</span> <strong>flag</strong> on line 9 to see the protocol rule that auto-triggered (Principle 3). The component decomposition is always visible (Principle 1); the mirror-column layout enables direct cross-case inspection (Principle 4); the prediction registry below displays testable disconfirmation conditions (Principle 5).</p>
-  <p>The invitation is the one §9 of the paper makes explicit: evaluate whether the affordances claimed in §6 of the paper are delivered in practice by this artifact. If they are, the paper's own methodology passes its own audit test. If they are not, the claim is refuted in the medium it describes.</p>
+  <p>Each element below implements one of the paper's five design principles. <strong>Hover, click, or keyboard-focus the confidence dots</strong> to see the source base supporting a component score (Principle 2). <strong>Do the same on the</strong> <span style="color: var(--flag); font-weight: 700;">†</span> <strong>flag</strong> on line 9 to see the protocol rule that derived it — the flag is computed by the rule encoded in this page's script, not typed into the data (Principle 3). The component decomposition is always visible (Principle 1); the mirror-column layout enables direct cross-case inspection (Principle 4); the prediction registry below displays testable disconfirmation conditions (Principle 5).</p>
+  <p>The invitation is the one §9 of the <a href="https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6612663">paper</a> makes explicit: evaluate whether the audit affordances this artifact claims — tasks A1–A5 and A7 of the paper's §6 taxonomy, at two-case scale; see <a href="#scope">Scope</a> — are delivered in practice. The <a href="#self-audit">self-audit panel</a> renders this page's refutation conditions as executable checks. If they hold, the paper's methodology passes its own audit test here. If they do not, the claim is refuted in the medium it describes.</p>
 </div>
 
-<h2><span class="section-num">REGIME PANEL · CALIBRATION EXERCISE 2024-2026</span>Rwanda vs. Egypt: component decomposition</h2>
-<p class="section-sub">Composite coordination-overhead variable κ, decomposed into nine empirically-scored components. Confidence indicators and protocol flags rendered at the measurement point.</p>
+<noscript>
+  <p class="noscript-warn"><strong>JavaScript is disabled.</strong> This demonstration derives its rendering — component rows, computed κ, protocol flags, self-audit — from the script embedded in this page, so the interactive table cannot render without it. The complete dataset and protocol logic remain readable in the page source (<code>COMPONENTS</code>, <code>PROTOCOL</code>, <code>PREDICTIONS</code>): use View Source.</p>
+</noscript>
 
-<div class="compare-grid" id="compareGrid">
-  <div class="hdr">COMPONENT</div>
-  <div class="hdr case-hdr">Rwanda<span class="case-meta">post-conflict RPF hegemony</span></div>
-  <div class="hdr case-hdr">Egypt<span class="case-meta">military-bureaucratic restoration</span></div>
-  <!-- rows injected by JS -->
+<h2 id="compare"><span class="section-num">REGIME PANEL · CALIBRATION EXERCISE 2024–2026</span>Rwanda vs. Egypt: component decomposition</h2>
+<p class="section-sub">Composite coordination-overhead variable κ, decomposed into nine empirically-scored components. Confidence indicators and protocol flags rendered at the measurement point. Values are identical to Figure 1 of the paper (§4).</p>
+
+<div class="compare-grid" id="compareGrid" role="table" aria-label="Component decomposition: Rwanda and Egypt compared across nine scored components">
+  <div class="grid-row" role="row">
+    <div class="hdr hdr-component" role="columnheader">COMPONENT</div>
+    <div class="hdr case-hdr" role="columnheader">Rwanda<span class="case-meta">post-conflict RPF hegemony</span></div>
+    <div class="hdr case-hdr" role="columnheader">Egypt<span class="case-meta">military-bureaucratic restoration</span></div>
+  </div>
+  <!-- component rows injected by renderRows(); flags derived by PROTOCOL rules -->
 </div>
 
 <div class="kappa-row">
-  <div class="kappa-label">κ (composite, sum of 9 lines)</div>
-  <div class="kappa-value">0.58</div>
-  <div class="kappa-value">0.61</div>
+  <div class="kappa-label">κ (composite, computed at render time as the sum of the 9 lines above)</div>
+  <div><span class="col-label">Rwanda</span><span class="kappa-value" id="kappaRw" aria-label="Rwanda composite kappa"></span></div>
+  <div><span class="col-label">Egypt</span><span class="kappa-value" id="kappaEg" aria-label="Egypt composite kappa"></span></div>
 </div>
 
 <div class="legend">
   <div class="legend-item"><span class="legend-label">Confidence:</span> <span class="conf" style="cursor:default"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span> high</div>
   <div class="legend-item"><span class="conf" style="cursor:default"><span class="dot"></span><span class="dot"></span><span class="dot dot-off"></span></span> medium</div>
   <div class="legend-item"><span class="conf" style="cursor:default"><span class="dot"></span><span class="dot dot-off"></span><span class="dot dot-off"></span></span> low</div>
-  <div class="legend-item"><span class="legend-label"><span style="color:var(--flag)">†</span> merged-unresolved:</span> protocol-triggered flag (hover on line 9 for rule text)</div>
+  <div class="legend-item"><span class="legend-label"><span style="color:var(--flag)">†</span> merged-unresolved:</span> protocol-derived flag (inspect line 9 for the rule)</div>
+  <div class="legend-item"><span class="legend-label">bars:</span> fixed axis 0–0.20, identical for both cases</div>
 </div>
 
-<div id="inspector" class="inspector empty">
-  Hover a confidence indicator or the flag marker to inspect the verification apparatus for that component.
+<div id="inspector" class="inspector empty" role="status" aria-live="polite">
+  Hover, click, or Tab to a confidence indicator or flag marker to inspect the verification apparatus for that component. Esc clears this panel.
 </div>
 
 <div class="principle-marks">
@@ -224,39 +285,66 @@
   <span>Principle 4 · cross-case comparison</span>
 </div>
 
-<h2><span class="section-num">PREDICTION REGISTRY · SEALED</span>Egypt — E-1</h2>
+<h2 id="registry"><span class="section-num">PREDICTION REGISTRY · SEALED</span>Egypt — E-1</h2>
 <p class="section-sub">Demonstration of Principle 5: prediction and its testable disconfirmation conditions co-located in the rendered output.</p>
 
-<div class="prediction">
-  <div class="prediction-id">PREDICTION E-1 · SEALED 2024-09-12 · REVIEW CADENCE ANNUAL</div>
-  <div class="prediction-claim"><strong>Claim:</strong> Sisi completes the 2024–2030 term. Probability estimate: 80–88%.</div>
-  <dl class="prediction-grid">
-    <dt>Disconfirmation</dt>
-    <dd>Sisi incapacity + disputed succession; regime change; forced transition before term completion</dd>
-    <dt>Review cadence</dt>
-    <dd>Annual, with triggered review on any disconfirming event</dd>
-    <dt>Next scheduled review</dt>
-    <dd>2026-09-12</dd>
-    <dt>Status</dt>
-    <dd>Active — no disconfirming conditions observed as of rendering date</dd>
-  </dl>
+<div class="prediction" id="predictionRegistry">
+  <!-- rendered by renderRegistry() from PREDICTIONS -->
 </div>
 
 <div class="principle-marks">
   <span>Principle 5 · falsification criteria rendered as testable conditions</span>
 </div>
 
+<h2 id="scope"><span class="section-num">SCOPE OF THIS DEMONSTRATION</span>What this artifact claims — and what it does not</h2>
+<p class="section-sub">Per §6.3 of the paper, affordance claims must be scoped before they can be audited. This artifact's claims are the following, no more.</p>
+
+<ul class="scope-list">
+  <li><span class="scope-tag scope-in">IN SCOPE</span> The paper's Figure 1 compare-view and the E-1 prediction registry, instantiating all five design principles (§3) at two-case scale.</li>
+  <li><span class="scope-tag scope-in">IN SCOPE</span> Audit tasks <strong>A1</strong> (component plausibility), <strong>A2</strong> (source support), <strong>A3</strong> (protocol compliance), <strong>A4</strong> (cross-case consistency), <strong>A5</strong> (confidence calibration), and <strong>A7</strong> (prediction-failure traceability) from the paper's §6 taxonomy — each exercisable directly on this page.</li>
+  <li><span class="scope-tag scope-out">OUT OF SCOPE</span> Tasks <strong>A6</strong> (scope appropriateness) and <strong>A8</strong> (systemic bias detection): panel-level operations which the paper itself states (§6.3) are only partially supported by the current principle set and would require principles the paper does not develop. This artifact makes no claim to them.</li>
+  <li><span class="scope-tag scope-out">OUT OF SCOPE</span> The full diagnostic tool described in §4 — multi-case panel, 5×5 coupling matrix, four scalar diagnostics — is not part of this public demonstration.</li>
+  <li><span class="scope-tag scope-out">OUT OF SCOPE</span> The regime-analytic framework itself. The scoring shown is the paper's illustration; the methodological claim, not the substantive scoring, is what this artifact demonstrates (§4: "the specifics of the framework are not relevant to the methodological argument").</li>
+</ul>
+
+<h2 id="self-audit"><span class="section-num">SELF-AUDIT · EXECUTABLE REFUTATION CONDITIONS</span>Does this page pass its own test?</h2>
+<p class="section-sub">The checks below run in your browser on every load, against the same data and logic that produce the rendering above. Fixtures (expected κ, expected flag positions) are taken from Figure 1 of the paper — a divergence between this artifact and the paper fails the audit.</p>
+
+<div class="audit-panel">
+  <div class="audit-summary" id="auditSummary">Self-audit did not run — JavaScript required.</div>
+  <ul class="audit-checks" id="auditChecks"></ul>
+</div>
+<p class="audit-note">These are affordance tests, not rigor tests (§6.3): they verify that the claimed verification operations are structurally supported by this rendering, and that the artifact matches the paper it accompanies. They do not — and cannot — validate the scoring judgment behind the input values (§5: inspectability is not infallibility).</p>
+
+<details class="jsonview" id="jsonView">
+  <summary>Machine-readable data — the components, protocol rules, and prediction registry exactly as rendered (JSON)</summary>
+  <pre id="jsonPre" aria-label="JSON serialization of the rendered data"></pre>
+  <div class="json-actions"><a id="jsonDownload" download="rendering-as-audit-data.json" href="#">Download as file</a> · Serialized from the live objects at page load — what you download is what was rendered.</div>
+</details>
+
 <footer>
-  <p><strong>About this page.</strong> This is a minimal public demonstration of the five design principles proposed in Brandes (2026), <em>Rendering as Audit</em>. The scoring data shown here is drawn from the paper's illustration (§4). Source citations and confidence assessments are the author's, produced during the calibration exercise described in the paper.</p>
-  <p>The page is intentionally plain HTML with no tracking, no analytics, no build system. The source code is the methodology: use your browser's View Source (right-click → View Page Source, or Ctrl+U / Cmd+Option+U) to audit the rendering logic directly, per Principle 3. Source also available at <a href="https://github.com/AMBRA7592/rendering-as-audit">the project repository</a>. If the MU flag does not auto-trigger on line 9 for both cases, or if confidence indicators do not match the cited source bases, the implementation has failed and the claim is refuted.</p>
+  <p><strong>About this page.</strong> This is a minimal public demonstration of the five design principles proposed in Brandes (2026), <a href="https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6612663"><em>Rendering as Audit</em></a> (SSRN 6612663). The scoring data shown here is drawn from the paper's illustration (§4, Figure 1) and is deliberately identical to it. Source citations and confidence assessments are the author's, produced during the calibration exercise described in the paper. Confidence indicators summarize the source base consulted (density and independence); they are not a claim about the correctness of conclusions drawn from it (§5).</p>
+  <p><strong>Audit this artifact.</strong> The page is intentionally plain HTML with no tracking, no analytics, no build system, and a Content-Security-Policy that blocks all network requests — the "no tracking" claim is enforced, not just asserted. The source code is the methodology: use View Source (right-click → View Page Source, or Ctrl+U / Cmd+Option+U) to audit the protocol rule, the aggregation logic, and the data directly, per Principle 3. Source is also at <a href="https://github.com/AMBRA7592/rendering-as-audit">the project repository</a>, whose commit history is the public timestamp record for changes to this artifact. The refutation conditions for this implementation are rendered — and executed — in the <a href="#self-audit">self-audit panel</a> above: if the merged-unresolved flag is not derived by the encoded protocol rule on line 9 for both cases, or the rendered κ does not equal the sum of the rendered components and the paper's published values, the implementation has failed and the claim is refuted. Found a failure or an undelivered affordance? <a href="https://github.com/AMBRA7592/rendering-as-audit/issues/new?template=refutation-report.yml">File a refutation report</a>.</p>
+  <p><strong>Cite.</strong> Paper: Brandes, A. (2026). <em>Rendering as Audit: Interactive Visualization as Methodological Verification for Composite-Index and Expert-Coded Research</em>. SSRN working paper 6612663. Artifact: see <a href="https://github.com/AMBRA7592/rendering-as-audit/blob/main/CITATION.cff">CITATION.cff</a> in the repository.</p>
+  <p>Last content revision of this page: <span id="pageRevised"></span> — verify against the <a href="https://github.com/AMBRA7592/rendering-as-audit/commits/main/">commit history</a>.</p>
 </footer>
 
 <script>
 // ============================================================
 // Data — drawn directly from the paper's illustration (§4).
-// Component values, confidence levels, source bases, and MU flag
-// triggers match the figure referenced in the paper.
+// Component values, confidence levels, source bases, and the
+// protocol facts that drive flag derivation match Figure 1.
+//
+// Note the division of labor, per Principle 3 (§3.3):
+//   - COMPONENTS holds *facts* (scores, sources, ambiguity findings).
+//   - PROTOCOL holds *rules*. Flags are never stored in the data;
+//     they are derived at render time by applying rules to facts.
 // ============================================================
+
+// Presentation-revision date: update when rendered content changes.
+// Distinct from the registry's "as of" date, which only moves when
+// the author actually re-verifies the prediction's status.
+const PAGE_REVISED = "2026-07-16";
 
 const COMPONENTS = [
   { n: 1, name: "Surveillance & informants",
@@ -269,8 +357,8 @@ const COMPONENTS = [
     rw: { v: 0.04, conf: 2, sources: ["World Bank data", "Crystal Ventures-linked business press coverage", "Academic work on RPF economic networks"] },
     eg: { v: 0.01, conf: 2, sources: ["Chatham House on Egyptian military economy", "IMF country reports"] } },
   { n: 4, name: "Reproductive coordination",
-    rw: { v: 0.00, conf: 3, sources: ["Zero-confirmed: no RPF policy apparatus addressing reproduction; UN Women country report; demographic surveys"] },
-    eg: { v: 0.00, conf: 3, sources: ["Zero-confirmed: no state reproductive policy beyond standard public-health; UN demographic data"] } },
+    rw: { v: 0.00, conf: 3, sources: ["Zero-confirmed: no RPF policy apparatus addressing reproduction", "UN Women country report", "Demographic surveys"] },
+    eg: { v: 0.00, conf: 3, sources: ["Zero-confirmed: no state reproductive policy beyond standard public-health", "UN demographic data"] } },
   { n: 5, name: "Border & exit closure",
     rw: { v: 0.03, conf: 3, sources: ["UNHCR data", "IOM migration reports", "Diaspora-organization testimony"] },
     eg: { v: 0.04, conf: 3, sources: ["UNHCR Egypt", "IOM", "Human Rights First travel-ban documentation"] } },
@@ -285,12 +373,76 @@ const COMPONENTS = [
     eg: { v: 0.12, conf: 3, sources: ["HRW", "Amnesty International", "EIPR (Egyptian Initiative for Personal Rights)", "ACLED carceral data", "Academic work on 2013-2024 detention"] } },
   { n: 9, name: "Elite coordination / patronage",
     rw: { v: 0.11, conf: 2, sources: ["Business press on Crystal Ventures", "Academic analyses of RPF economic network", "Regional investigative journalism"],
-      flag: "MU", flagReason: "Crystal Ventures aggregates RPF-linked commercial and military-commercial holdings; internal allocation between coordination function and economic-extraction function cannot be disaggregated from available sources." },
+      ambiguity: { kind: "single-institution", institution: "Crystal Ventures", subAllocationResolvable: false,
+        basis: "Crystal Ventures aggregates RPF-linked commercial and military-commercial holdings; internal allocation between coordination function and economic-extraction function cannot be disaggregated from available sources." } },
     eg: { v: 0.18, conf: 2, sources: ["Chatham House on military economy", "FDI Intelligence", "Transparency International Egypt", "Academic work on Egyptian Armed Forces Inc."],
-      flag: "MU", flagReason: "The Egyptian military-economic conglomerate (EAF-affiliated companies, National Service Projects Organization, etc.) aggregates coordination, industrial production, and patronage functions; sub-allocation exceeds audit authority given available sources." } }
+      ambiguity: { kind: "single-institution", institution: "Military-economic conglomerate (EAF-affiliated companies, NSPO, etc.)", subAllocationResolvable: false,
+        basis: "The Egyptian military-economic conglomerate (EAF-affiliated companies, National Service Projects Organization, etc.) aggregates coordination, industrial production, and patronage functions; sub-allocation exceeds audit authority given available sources." } } }
 ];
 
+// Scoring-protocol rules, encoded as executable conditions (Principle 3, §3.3).
+// A rule *derives* its marker from the measurement's recorded facts.
+const PROTOCOL = {
+  MU: {
+    marker: "†",
+    name: "merged-unresolved",
+    rule: "When compositional ambiguity within a single dominant institution exceeds audit authority — the line value aggregates functions of one dominant institution whose sub-allocation cannot be resolved from the available source base — the line receives the merged-unresolved (†) marker automatically.",
+    applies: (m) => !!(m.ambiguity && m.ambiguity.kind === "single-institution" && m.ambiguity.subAllocationResolvable === false)
+  }
+};
+
+// Prediction registry (Principle 5, §3.5): claim, seal, disconfirmation
+// conditions, and review history co-located and rendered from one object.
+const PREDICTIONS = [
+  {
+    id: "E-1",
+    case: "Egypt",
+    sealed: "2024-09-12",
+    claim: "Sisi completes the 2024–2030 term.",
+    probability: "80–88%",
+    disconfirmation: ["Sisi incapacity + disputed succession", "regime change", "forced transition before term completion"],
+    cadence: "Annual, with triggered review on any disconfirming event",
+    nextReview: "2026-09-12",
+    // Status is dated to the registry's last substantive update — not to
+    // page load, and not to presentation-only revisions of this file.
+    status: { state: "Active", asOf: "2026-04-20", note: "no disconfirming condition recorded" },
+    reviewLog: [
+      { date: "2024-09-12", event: "Prediction sealed (calibration-exercise records; predates this public artifact)." },
+      { date: "2025-09-12", event: "First annual review point (predates this public artifact; outcome not recorded here)." },
+      { date: "2026-04-20", event: "Artifact published; publicly verifiable registry history begins with the repository's commit record." }
+    ]
+  }
+];
+
+// Fixtures from the paper (Brandes 2026, §4 and Figure 1). The self-audit
+// checks the live rendering against these published values, so the artifact
+// cannot silently drift from the paper it accompanies.
+const PAPER_FIXTURES = {
+  componentCount: 9,
+  kappa: { rw: 0.58, eg: 0.61 },
+  muFlags: [{ n: 9, case: "rw" }, { n: 9, case: "eg" }]
+};
+
+// Bar axis: fixed 0–0.20, shared by both cases so lengths are comparable.
+// (Largest component in the data: Egypt line 9 at 0.18.)
+const BAR_AXIS_MAX = 0.20;
+const BAR_WIDTH_PX = 160;
+
+const CASES = { rw: "Rwanda", eg: "Egypt" };
+const CONF_LABEL = { 3: "high", 2: "medium", 1: "low" };
+
 const INSPECTOR = document.getElementById('inspector');
+const INSPECTOR_EMPTY_TEXT = 'Hover, click, or Tab to a confidence indicator or flag marker to inspect the verification apparatus for that component. Esc clears this panel.';
+
+// Derivation, not annotation: which protocol markers apply to a measurement.
+function flagsFor(measurement) {
+  return Object.keys(PROTOCOL).filter(k => PROTOCOL[k].applies(measurement));
+}
+
+function kappaOf(caseKey) {
+  const centSum = COMPONENTS.reduce((s, c) => s + Math.round(c[caseKey].v * 100), 0);
+  return centSum / 100;
+}
 
 function renderConfDots(conf) {
   const dots = [];
@@ -300,114 +452,236 @@ function renderConfDots(conf) {
   return dots.join('');
 }
 
-function renderRow(c) {
-  const barWidthRw = Math.round(c.rw.v * 900);
-  const barWidthEg = Math.round(c.eg.v * 900);
-  const isFlag = c.rw.flag || c.eg.flag;
-  const isZero = c.rw.v === 0 && c.eg.v === 0;
-  const rowClass = [
-    isFlag ? 'row-flag' : '',
-    isZero ? 'row-zero' : ''
-  ].filter(Boolean).join(' ');
-
-  const flagMarkRw = c.rw.flag ? `<span class="flag" data-case="rw" data-n="${c.n}" title="merged-unresolved flag">†</span>` : '';
-  const flagMarkEg = c.eg.flag ? `<span class="flag" data-case="eg" data-n="${c.n}" title="merged-unresolved flag">†</span>` : '';
-
-  const rwDisplay = c.rw.v === 0 ? '<span class="value-zero">0.00</span>' : c.rw.v.toFixed(2);
-  const egDisplay = c.eg.v === 0 ? '<span class="value-zero">0.00</span>' : c.eg.v.toFixed(2);
-
-  const rwBar = c.rw.v === 0
+function renderCell(c, caseKey) {
+  const m = c[caseKey];
+  const flags = flagsFor(m);
+  const barW = Math.round((m.v / BAR_AXIS_MAX) * BAR_WIDTH_PX);
+  const bar = m.v === 0
     ? `<span style="color: var(--subtle); font-family: serif;">—</span>`
-    : `<div class="bar-container" style="width: 160px;"><div class="bar" style="width: ${barWidthRw}px;"></div></div>`;
-  const egBar = c.eg.v === 0
-    ? `<span style="color: var(--subtle); font-family: serif;">—</span>`
-    : `<div class="bar-container" style="width: 160px;"><div class="bar" style="width: ${barWidthEg}px;"></div></div>`;
-
+    : `<div class="bar-container" style="width: ${BAR_WIDTH_PX}px;"><div class="bar" style="width: ${barW}px;"></div></div>`;
+  const display = m.v === 0 ? '<span class="value-zero">0.00</span>' : m.v.toFixed(2);
+  const flagMarks = flags.map(k =>
+    `<span class="flag" role="button" tabindex="0" data-case="${caseKey}" data-n="${c.n}" data-rule="${k}" aria-label="Protocol flag ${PROTOCOL[k].name} on ${c.name}, ${CASES[caseKey]}: view rule">${PROTOCOL[k].marker}</span>`
+  ).join('');
+  const rowClass = [flags.length ? 'row-flag' : '', (c.rw.v === 0 && c.eg.v === 0) ? 'row-zero' : ''].filter(Boolean).join(' ');
   return `
-    <div class="row-label ${rowClass}" style="padding: 10px 14px;">
-      <span class="row-num">${c.n}</span>${c.name}
-    </div>
-    <div class="cell ${rowClass}">
-      ${rwBar}
-      <div class="value">${rwDisplay}${flagMarkRw}</div>
-      <div class="conf" data-case="rw" data-n="${c.n}">${renderConfDots(c.rw.conf)}</div>
-    </div>
-    <div class="cell ${rowClass}">
-      ${egBar}
-      <div class="value">${egDisplay}${flagMarkEg}</div>
-      <div class="conf" data-case="eg" data-n="${c.n}">${renderConfDots(c.eg.conf)}</div>
+    <div class="cell ${rowClass}" role="cell" data-col="${caseKey}">
+      <span class="col-label">${CASES[caseKey]}</span>
+      ${bar}
+      <div class="value">${display}${flagMarks}</div>
+      <div class="conf" role="button" tabindex="0" data-case="${caseKey}" data-n="${c.n}" aria-label="View sources for ${c.name}, ${CASES[caseKey]}: confidence ${CONF_LABEL[m.conf]}">${renderConfDots(m.conf)}</div>
     </div>
   `;
 }
 
-// Inject rows
-const grid = document.getElementById('compareGrid');
-const rowsHtml = COMPONENTS.map(renderRow).join('');
-grid.insertAdjacentHTML('beforeend', rowsHtml);
+function renderRow(c) {
+  const anyFlag = flagsFor(c.rw).length || flagsFor(c.eg).length;
+  const isZero = c.rw.v === 0 && c.eg.v === 0;
+  const rowClass = [anyFlag ? 'row-flag' : '', isZero ? 'row-zero' : ''].filter(Boolean).join(' ');
+  return `
+    <div class="grid-row component-row" role="row">
+      <div class="row-label ${rowClass}" role="rowheader">
+        <span class="row-num">${c.n}</span>${c.name}
+      </div>
+      ${renderCell(c, 'rw')}
+      ${renderCell(c, 'eg')}
+    </div>
+  `;
+}
 
-// Inspector behavior
-const CONF_LABEL = { 3: 'high', 2: 'medium', 1: 'low' };
+function renderRows() {
+  const grid = document.getElementById('compareGrid');
+  grid.insertAdjacentHTML('beforeend', COMPONENTS.map(renderRow).join(''));
+  document.getElementById('kappaRw').textContent = kappaOf('rw').toFixed(2);
+  document.getElementById('kappaEg').textContent = kappaOf('eg').toFixed(2);
+}
+
+function renderRegistry() {
+  const p = PREDICTIONS[0];
+  document.getElementById('predictionRegistry').innerHTML = `
+    <div class="prediction-id">PREDICTION ${p.id} · SEALED ${p.sealed} · REVIEW CADENCE ANNUAL</div>
+    <div class="prediction-claim"><strong>Claim:</strong> ${p.claim} Probability estimate: ${p.probability}.</div>
+    <dl class="prediction-grid">
+      <dt>Disconfirmation</dt>
+      <dd>${p.disconfirmation.join('; ')}</dd>
+      <dt>Review cadence</dt>
+      <dd>${p.cadence}</dd>
+      <dt>Next scheduled review</dt>
+      <dd>${p.nextReview}</dd>
+      <dt>Status</dt>
+      <dd>${p.status.state} — ${p.status.note} as of the registry's last update (${p.status.asOf}; timestamp verifiable in the repository's commit history)</dd>
+      <dt>Review log</dt>
+      <dd><ul class="review-log">${p.reviewLog.map(r => `<li><span class="log-date">${r.date}</span>${r.event}</li>`).join('')}</ul></dd>
+    </dl>
+  `;
+}
+
+// ---- Inspector ----
 
 function showSources(caseKey, n) {
   const comp = COMPONENTS.find(c => c.n === Number(n));
   if (!comp) return;
   const data = comp[caseKey];
-  const caseName = caseKey === 'rw' ? 'Rwanda' : 'Egypt';
-  const confWord = CONF_LABEL[data.conf];
-
   INSPECTOR.classList.remove('empty');
   INSPECTOR.innerHTML = `
-    <div class="inspector-head">LINE ${comp.n} · ${caseName.toUpperCase()} · SOURCE PROVENANCE</div>
+    <div class="inspector-head">LINE ${comp.n} · ${CASES[caseKey].toUpperCase()} · SOURCE PROVENANCE</div>
     <div class="inspector-title">${comp.name}</div>
-    <div class="inspector-meta">Value: ${data.v.toFixed(2)} · Confidence: ${confWord} (${data.conf}/3)</div>
+    <div class="inspector-meta">Value: ${data.v.toFixed(2)} · Confidence: ${CONF_LABEL[data.conf]} (${data.conf}/3)</div>
     <ul class="inspector-sources">
       ${data.sources.map(s => `<li>${s}</li>`).join('')}
     </ul>
-    <div class="inspector-footer">Principle 2 — source provenance co-located with the measurement point. Confidence reflects source density and independence, not scoring certainty.</div>
+    <div class="inspector-footer">Principle 2 — source provenance co-located with the measurement point. Confidence summarizes the source base consulted (density and independence), not the correctness of conclusions drawn from it (§5 of the paper).</div>
   `;
 }
 
-function showFlag(caseKey, n) {
+function showFlag(caseKey, n, ruleKey) {
   const comp = COMPONENTS.find(c => c.n === Number(n));
   if (!comp) return;
   const data = comp[caseKey];
-  const caseName = caseKey === 'rw' ? 'Rwanda' : 'Egypt';
-
+  const rule = PROTOCOL[ruleKey];
+  if (!rule) return;
   INSPECTOR.classList.remove('empty');
   INSPECTOR.innerHTML = `
-    <div class="inspector-head" style="color: var(--flag);">PROTOCOL FLAG · MERGED-UNRESOLVED · ${caseName.toUpperCase()} LINE ${comp.n}</div>
+    <div class="inspector-head" style="color: var(--flag);">PROTOCOL FLAG · ${rule.name.toUpperCase()} · ${CASES[caseKey].toUpperCase()} LINE ${comp.n}</div>
     <div class="inspector-title">${comp.name}</div>
-    <div class="inspector-meta">Flag auto-triggered by protocol rule — not manually applied</div>
-    <p style="margin-bottom: 10px;">${data.flagReason}</p>
-    <div class="inspector-footer">Principle 3 — protocol logic embedded in rendering. The flag appears as a rendering consequence of the scoring protocol's ambiguity-handling rule: when compositional ambiguity within a single dominant institution exceeds audit authority, the line receives the MU marker automatically.</div>
+    <div class="inspector-meta">Flag derived at render time by protocol rule <code>${ruleKey}</code> — stored nowhere in the data (verify via View Source)</div>
+    <p style="margin-bottom: 10px;"><strong>Rule:</strong> ${rule.rule}</p>
+    <p style="margin-bottom: 10px;"><strong>Recorded finding that triggers it here:</strong> ${data.ambiguity.basis}</p>
+    <div class="inspector-footer">Principle 3 — protocol logic embedded in rendering. The marker appears as a rendering consequence of the scoring protocol's ambiguity-handling rule applied to the recorded facts; the rule's executable form is in this page's script (<code>PROTOCOL.${ruleKey}.applies</code>).</div>
   `;
 }
 
 function clearInspector() {
   INSPECTOR.classList.add('empty');
-  INSPECTOR.innerHTML = 'Hover a confidence indicator or the flag marker to inspect the verification apparatus for that component.';
+  INSPECTOR.textContent = INSPECTOR_EMPTY_TEXT;
 }
 
-// Event delegation
-document.addEventListener('mouseover', (e) => {
-  const conf = e.target.closest('.conf');
-  const flag = e.target.closest('.flag');
+function handleInspect(target) {
+  const conf = target.closest('.conf');
+  const flag = target.closest('.flag');
   if (conf && conf.dataset.case) {
     showSources(conf.dataset.case, conf.dataset.n);
   } else if (flag && flag.dataset.case) {
-    showFlag(flag.dataset.case, flag.dataset.n);
+    showFlag(flag.dataset.case, flag.dataset.n, flag.dataset.rule);
+  }
+}
+
+document.addEventListener('mouseover', (e) => handleInspect(e.target));
+document.addEventListener('click', (e) => handleInspect(e.target));
+document.addEventListener('focusin', (e) => handleInspect(e.target));
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { clearInspector(); return; }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.conf, .flag')) {
+    e.preventDefault();
+    handleInspect(e.target);
   }
 });
 
-document.addEventListener('click', (e) => {
-  const conf = e.target.closest('.conf');
-  const flag = e.target.closest('.flag');
-  if (conf && conf.dataset.case) {
-    showSources(conf.dataset.case, conf.dataset.n);
-  } else if (flag && flag.dataset.case) {
-    showFlag(flag.dataset.case, flag.dataset.n);
+// ---- Self-audit: the footer's refutation conditions, executable ----
+// Affordance tests, not rigor tests (§6.3). Each check verifies that a
+// claimed audit affordance is structurally delivered by this rendering
+// and that the artifact matches the paper's published illustration.
+
+const SELF_AUDIT = [
+  {
+    id: "P1 · decomposition",
+    desc: "The composite's full decomposition is rendered by default: nine component rows are present in the document without any user interaction (Principle 1; audit task A1).",
+    run: () => document.querySelectorAll('#compareGrid .component-row').length === PAPER_FIXTURES.componentCount
+  },
+  {
+    id: "P1 · aggregation",
+    desc: "Rendered κ equals the sum of the nine rendered component values for each case, and equals the paper's published composites (Rwanda 0.58, Egypt 0.61 — Figure 1).",
+    run: () => {
+      const rw = kappaOf('rw'), eg = kappaOf('eg');
+      return rw === PAPER_FIXTURES.kappa.rw && eg === PAPER_FIXTURES.kappa.eg
+        && document.getElementById('kappaRw').textContent === rw.toFixed(2)
+        && document.getElementById('kappaEg').textContent === eg.toFixed(2);
+    }
+  },
+  {
+    id: "P2 · provenance",
+    desc: "Every scored component, in both cases, exposes at least one source at the measurement point (Principle 2; audit tasks A2, A5).",
+    run: () => COMPONENTS.every(c => c.rw.sources.length >= 1 && c.eg.sources.length >= 1)
+  },
+  {
+    id: "P3 · derivation",
+    desc: "No flag is stored in the data — every rendered † marker is derived by the encoded protocol rule from recorded facts, and the derived set matches the paper exactly (line 9, both cases — Figure 1).",
+    run: () => {
+      const handSet = COMPONENTS.some(c => 'flag' in c.rw || 'flag' in c.eg || 'flagReason' in c.rw || 'flagReason' in c.eg);
+      const derived = [];
+      COMPONENTS.forEach(c => ['rw', 'eg'].forEach(k => { if (flagsFor(c[k]).includes('MU')) derived.push({ n: c.n, case: k }); }));
+      const expected = PAPER_FIXTURES.muFlags;
+      const sameSet = derived.length === expected.length && expected.every(e => derived.some(d => d.n === e.n && d.case === e.case));
+      const renderedMarks = document.querySelectorAll('#compareGrid .flag').length === expected.length;
+      return !handSet && sameSet && renderedMarks;
+    }
+  },
+  {
+    id: "P4 · alignment",
+    desc: "Both cases render the same nine components in the same order, in mirrored columns, so component-level differences are directly comparable (Principle 4; audit task A4).",
+    run: () => ['rw', 'eg'].every(k => document.querySelectorAll(`#compareGrid .cell[data-col="${k}"]`).length === PAPER_FIXTURES.componentCount)
+  },
+  {
+    id: "P5 · registry",
+    desc: "The prediction registry renders claim, seal date, explicit disconfirmation conditions, review cadence, and a dated status — co-located in one view (Principle 5; audit task A7).",
+    run: () => {
+      const p = PREDICTIONS[0];
+      const complete = !!(p.claim && p.sealed && p.disconfirmation.length >= 1 && p.cadence && p.status.state && p.status.asOf);
+      const rendered = document.getElementById('predictionRegistry').textContent.includes(p.sealed);
+      return complete && rendered;
+    }
   }
-});
+];
+
+function runSelfAudit() {
+  const list = document.getElementById('auditChecks');
+  const summary = document.getElementById('auditSummary');
+  let passed = 0;
+  const rows = SELF_AUDIT.map(check => {
+    let ok = false;
+    try { ok = !!check.run(); } catch (err) { ok = false; }
+    if (ok) passed++;
+    return `<li><span class="audit-verdict ${ok ? 'pass' : 'fail'}">${ok ? 'PASS' : 'FAIL'}</span><span class="audit-id">${check.id}</span><span>${check.desc}</span></li>`;
+  });
+  list.innerHTML = rows.join('');
+  const allPass = passed === SELF_AUDIT.length;
+  summary.className = 'audit-summary ' + (allPass ? 'all-pass' : 'has-fail');
+  summary.textContent = allPass
+    ? `${passed}/${SELF_AUDIT.length} checks passing — the artifact currently passes its own refutation conditions.`
+    : `${passed}/${SELF_AUDIT.length} checks passing — a refutation condition has been met: per the footer, the implementation has failed its own test. Please file a refutation report.`;
+}
+
+// ---- Machine-readable view: serialize exactly what was rendered ----
+
+function buildJsonView() {
+  const protocolSerialized = {};
+  Object.keys(PROTOCOL).forEach(k => {
+    protocolSerialized[k] = { marker: PROTOCOL[k].marker, name: PROTOCOL[k].name, rule: PROTOCOL[k].rule, applies: PROTOCOL[k].applies.toString() };
+  });
+  const derivedFlags = [];
+  COMPONENTS.forEach(c => ['rw', 'eg'].forEach(k => flagsFor(c[k]).forEach(f => derivedFlags.push({ line: c.n, case: CASES[k], rule: f }))));
+  const payload = {
+    artifact: "Rendering as Audit — public demonstration",
+    paper: "Brandes (2026), SSRN 6612663, https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6612663",
+    pageRevised: PAGE_REVISED,
+    kappa: { rwanda: kappaOf('rw'), egypt: kappaOf('eg'), note: "computed at render time as the sum of the nine components" },
+    derivedProtocolFlags: derivedFlags,
+    components: COMPONENTS,
+    protocol: protocolSerialized,
+    predictions: PREDICTIONS,
+    paperFixtures: PAPER_FIXTURES
+  };
+  const json = JSON.stringify(payload, null, 2);
+  document.getElementById('jsonPre').textContent = json;
+  document.getElementById('jsonDownload').href = 'data:application/json;charset=utf-8,' + encodeURIComponent(json);
+}
+
+// ---- Boot ----
+renderRows();
+renderRegistry();
+runSelfAudit();
+buildJsonView();
+document.getElementById('pageRevised').textContent = PAGE_REVISED;
 </script>
 
 </body>

@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: >-
+  If you use or evaluate this artifact, please cite the companion paper
+  (preferred citation below); cite this repository when referring to the
+  artifact itself.
+type: software
+title: "Rendering as Audit — public demonstration artifact"
+authors:
+  - family-names: Brandes
+    given-names: Amadeus
+license: MIT
+repository-code: "https://github.com/AMBRA7592/rendering-as-audit"
+url: "https://ambra7592.github.io/rendering-as-audit/"
+abstract: >-
+  Dependency-free interactive artifact demonstrating the five audit-model
+  design principles of Brandes (2026): decomposition visibility, source
+  provenance at the measurement point, protocol logic embedded in rendering,
+  cross-case comparison, and falsification criteria rendered as testable
+  conditions. The page renders its own refutation conditions as executable
+  self-audit checks.
+keywords:
+  - auditability
+  - verification architecture
+  - composite indices
+  - expert-coded measurement
+  - interactive visualization
+  - methodology transparency
+preferred-citation:
+  type: article
+  title: "Rendering as Audit: Interactive Visualization as Methodological Verification for Composite-Index and Expert-Coded Research"
+  authors:
+    - family-names: Brandes
+      given-names: Amadeus
+  year: 2026
+  month: 4
+  url: "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6612663"
+  notes: "SSRN Working Paper, abstract no. 6612663"
