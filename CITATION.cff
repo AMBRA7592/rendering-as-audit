@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this demonstration, please cite the paper below."
+title: "Rendering as Audit — Public Demonstration"
+abstract: "Interactive single-page demonstration of five audit-model design principles for embedding verification logic in the rendered output of composite-index and expert-coded research."
+type: software
+license: MIT
+authors:
+  - family-names: Brandes
+    given-names: Amadeus
+    orcid: "https://orcid.org/0009-0009-9902-2587"
+repository-code: "https://github.com/AMBRA7592/rendering-as-audit"
+url: "https://ambra7592.github.io/rendering-as-audit/"
+keywords:
+  - measurement verification
+  - composite indices
+  - expert coding
+  - interactive visualization
+preferred-citation:
+  type: article
+  title: "Rendering as Audit: Interactive Visualization as Methodological Verification for Composite-Index and Expert-Coded Research"
+  authors:
+    - family-names: Brandes
+      given-names: Amadeus
+      orcid: "https://orcid.org/0009-0009-9902-2587"
+  year: 2026
+  doi: "10.2139/ssrn.6612663"
+  url: "https://ssrn.com/abstract=6612663"
