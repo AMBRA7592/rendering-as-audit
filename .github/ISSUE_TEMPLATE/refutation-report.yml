@@ -3,29 +3,28 @@ description: >-
   Report a gap between a claimed audit affordance and observed behavior —
   the inspection-based refutation the paper (§9) invites.
 title: "[Refutation] "
-labels: ["refutation"]
 body:
   - type: markdown
     attributes:
       value: >-
-        Thank you for auditing the artifact. The paper (Brandes 2026, SSRN 6612663, §9)
-        invites readers to treat any gap between claim and implementation as a refutation
-        available through inspection. This template turns that invitation into a record.
-        Note the artifact's scope first (README "What this artifact claims — and what it
-        does not"): tasks A6 and A8 are out of scope per §6.3 of the paper, so their
-        absence refutes nothing.
+        Describe a discrepancy between the demonstration and a specific claim
+        in the paper, page or README. See the README's coverage table for
+        limitations, including partial support for A6 and A8. A passing display
+        check does not rule out a problem with the design or evidence.
   - type: dropdown
     id: target
     attributes:
       label: What does the report concern?
       options:
-        - Self-audit check fails (page reports FAIL)
-        - "A1 — component plausibility affordance not delivered"
-        - "A2 — source support affordance not delivered"
-        - "A3 — protocol compliance affordance not delivered"
-        - "A4 — cross-case consistency affordance not delivered"
-        - "A5 — confidence calibration affordance not delivered"
-        - "A7 — prediction-failure traceability affordance not delivered"
+        - Display check or JSON export
+        - A1 Component plausibility
+        - A2 Source support
+        - A3 Protocol compliance
+        - A4 Cross-case consistency
+        - A5 Confidence
+        - A6 Scope and boundaries
+        - A7 Prediction traceability
+        - A8 Bias
         - Artifact inconsistent with the paper (values, flags, claims)
         - Other gap between claim and implementation
     validations:
@@ -35,21 +34,21 @@ body:
     attributes:
       label: The claim as stated
       description: Quote the claim you audited (from the paper, the README, or the page itself), with its location.
-      placeholder: 'e.g., README: "the merged-unresolved (†) flag is derived by a protocol rule encoded in the page''s script"'
+      placeholder: 'For example, README: "Filters never alter the source data or recompute a partial κ."'
     validations:
       required: true
   - type: textarea
     id: observed
     attributes:
       label: What you observed instead
-      description: Steps taken and observed behavior. Screenshots welcome. If a self-audit check failed, paste its ID and text.
+      description: Steps taken and observed behavior. Include the case, component, filters or failed check text where relevant.
     validations:
       required: true
   - type: input
     id: environment
     attributes:
       label: Environment
-      placeholder: "Browser + version, OS, page version (footer 'last content revision' date or commit)"
+      placeholder: "Browser and version, operating system, page URL or commit"
     validations:
       required: true
   - type: textarea
