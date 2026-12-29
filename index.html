@@ -2,262 +2,285 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Rendering as Audit — Public Demonstration</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Rendering as Audit | Rwanda and Egypt</title>
 <style>
-  :root {
-    --fg: #1a1a1a;
-    --muted: #666;
-    --subtle: #999;
-    --line: #d5d5d5;
-    --subtle-bg: #fafafa;
-    --bar: #3c556f;
-    --bar-highlight: #2d4359;
-    --flag: #a23e3e;
-    --flag-bg: #fdf7f6;
-    --hover-bg: #f0f4f8;
-    --link: #2d4359;
-  }
-
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-
-  body {
-    font-family: Georgia, 'Times New Roman', serif;
-    color: var(--fg);
-    line-height: 1.55;
-    background: #fff;
-    padding: 40px 24px 80px;
-    max-width: 960px;
-    margin: 0 auto;
-  }
-
-  header { margin-bottom: 40px; padding-bottom: 24px; border-bottom: 1px solid var(--fg); }
-  .slug { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: var(--muted); margin-bottom: 10px; }
-  h1 { font-size: 26px; font-weight: 400; margin-bottom: 8px; line-height: 1.25; }
-  .subtitle { font-style: italic; color: var(--muted); font-size: 14px; max-width: 740px; }
-
-  .intro { margin: 32px 0 48px; padding: 20px 24px; background: var(--subtle-bg); border-left: 3px solid var(--fg); font-size: 14px; line-height: 1.65; }
-  .intro p + p { margin-top: 10px; }
-  .intro a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
-
-  h2 { font-size: 18px; font-weight: 400; margin: 48px 0 6px; }
-  h2 .section-num { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: var(--muted); display: block; margin-bottom: 4px; }
-  .section-sub { font-style: italic; color: var(--muted); font-size: 13px; margin-bottom: 24px; }
-
-  /* ---- Compare view ---- */
-  .compare-grid {
-    display: grid;
-    grid-template-columns: 1fr 300px 300px;
-    gap: 0;
-    border-top: 1px solid var(--fg);
-    border-bottom: 1px solid var(--fg);
-    margin-top: 16px;
-  }
-  .compare-grid > div { padding: 10px 14px; border-bottom: 1px solid #eee; }
-  .compare-grid > div:nth-last-child(-n+3) { border-bottom: none; }
-
-  .hdr { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11px; letter-spacing: 0.08em; color: var(--muted); padding: 14px 14px 10px !important; border-bottom: 1px solid var(--line) !important; }
-  .case-hdr { font-weight: 700; color: var(--fg); font-size: 13px; font-family: Georgia, serif; letter-spacing: 0; }
-  .case-meta { font-family: Georgia, serif; font-style: italic; font-size: 11px; color: var(--subtle); display: block; margin-top: 2px; font-weight: 400; }
-
-  .row-label { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 13px; }
-  .row-num { display: inline-block; width: 22px; color: var(--subtle); }
-  .row-zero .row-label { color: var(--subtle); font-style: italic; }
-  .row-flag { background: var(--flag-bg); }
-
-  .cell {
-    display: grid;
-    grid-template-columns: 1fr auto auto;
-    align-items: center;
-    gap: 12px;
-    font-family: 'Helvetica Neue', Arial, sans-serif;
-    font-size: 12px;
-    padding: 10px 14px !important;
-  }
-
-  .bar-container {
-    position: relative;
-    height: 12px;
-    background: transparent;
-    border-radius: 2px;
-  }
-  .bar {
-    position: absolute;
-    left: 0; top: 0; bottom: 0;
-    background: var(--bar);
-    border-radius: 2px;
-    transition: background 0.15s;
-  }
-  .cell:hover .bar { background: var(--bar-highlight); }
-
-  .value { font-variant-numeric: tabular-nums; font-weight: 500; min-width: 34px; text-align: right; position: relative; }
-  .value-zero { color: var(--subtle); font-style: italic; font-weight: 400; }
-
-  .flag {
-    display: inline-block;
-    color: var(--flag);
-    font-weight: 700;
-    font-family: Georgia, serif;
-    cursor: help;
-    margin-left: 4px;
-    font-size: 13px;
-  }
-
-  .conf {
-    display: inline-flex;
-    gap: 3px;
-    cursor: pointer;
-    padding: 2px 0;
-    min-width: 32px;
-    justify-content: flex-end;
-  }
-  .dot { width: 6px; height: 6px; border-radius: 50%; border: 1px solid #999; background: #999; }
-  .dot-off { background: transparent; }
-  .conf:hover .dot { border-color: var(--fg); }
-  .conf:hover .dot:not(.dot-off) { background: var(--fg); }
-
-  /* ---- κ sum row ---- */
-  .kappa-row {
-    display: grid;
-    grid-template-columns: 1fr 300px 300px;
-    border-top: 2px solid var(--fg);
-    padding: 16px 0 8px;
-    margin-top: -1px;
-  }
-  .kappa-row > div { padding: 0 14px; }
-  .kappa-label { font-family: Georgia, serif; font-size: 13px; color: var(--muted); font-style: italic; }
-  .kappa-value { font-family: Georgia, serif; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
-
-  /* ---- Inspector panel ---- */
-  .inspector {
-    margin-top: 28px;
-    padding: 20px 24px;
-    background: var(--subtle-bg);
-    border: 1px solid var(--line);
-    min-height: 120px;
-    font-size: 14px;
-    line-height: 1.55;
-  }
-  .inspector.empty { color: var(--subtle); font-style: italic; text-align: center; padding: 40px 24px; }
-  .inspector-head { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 10px; letter-spacing: 0.12em; color: var(--muted); font-weight: 700; margin-bottom: 10px; }
-  .inspector-title { font-weight: 700; margin-bottom: 4px; }
-  .inspector-meta { color: var(--muted); font-size: 13px; margin-bottom: 12px; font-style: italic; }
-  .inspector-sources { list-style: none; padding-left: 0; }
-  .inspector-sources li { padding: 4px 0; padding-left: 14px; position: relative; font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 13px; }
-  .inspector-sources li:before { content: "—"; position: absolute; left: 0; color: var(--subtle); }
-  .inspector-footer { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); font-family: 'Helvetica Neue', Arial, sans-serif; }
-
-  /* ---- Legend ---- */
-  .legend { margin-top: 16px; padding: 12px 14px; font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11px; color: var(--muted); display: flex; gap: 28px; flex-wrap: wrap; }
-  .legend-item { display: inline-flex; align-items: center; gap: 8px; }
-  .legend-label { font-weight: 600; color: var(--fg); }
-
-  /* ---- Prediction registry ---- */
-  .prediction { margin-top: 16px; border: 1px solid var(--line); padding: 20px 24px; font-size: 14px; }
-  .prediction-id { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11px; letter-spacing: 0.1em; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
-  .prediction-claim { font-size: 15px; margin-bottom: 16px; }
-  .prediction-grid { display: grid; grid-template-columns: 160px 1fr; gap: 6px 16px; font-size: 13px; font-family: 'Helvetica Neue', Arial, sans-serif; padding-top: 12px; border-top: 1px solid var(--line); }
-  .prediction-grid dt { color: var(--muted); font-weight: 600; }
-  .prediction-grid dd { color: var(--fg); }
-
-  /* ---- Principles annotations ---- */
-  .principle-marks { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11px; color: var(--muted); }
-  .principle-marks span { padding: 2px 8px; background: var(--subtle-bg); border: 1px solid var(--line); border-radius: 2px; }
-
-  footer { margin-top: 80px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); line-height: 1.6; }
-  footer a { color: var(--link); }
-
-  @media (max-width: 740px) {
-    body { padding: 24px 16px 60px; }
-    .compare-grid { grid-template-columns: 1fr; }
-    .kappa-row { grid-template-columns: 1fr; }
-    .kappa-row > div { padding: 4px 14px; }
-    .hdr:nth-child(1) { display: none; }
-  }
+* { box-sizing: border-box }
+:root {
+  --ink:#192522; --muted:#54615e; --rule:#d8dfdc; --soft:#f4f7f5;
+  --rw:#087469; --eg:#ac4828; --flag:#953a16;
+  --serif: Georgia, 'Times New Roman', serif;
+}
+body { color:var(--ink); margin:0 auto; max-width:1376px; padding:0 4% 32px;
+  font:15px/1.5 'Helvetica Neue',Arial,sans-serif; font-variant-numeric:tabular-nums }
+h1,h2,h3,p,dl,dd,ul { margin:0 }
+a { color:var(--rw); text-underline-offset:3px }
+a:hover { text-decoration:underline }
+svg { width:18px; height:18px; flex:none }
+header,nav,nav a,.brand,.aside-head,.legend,.legend span,.record-tag {
+  display:flex; align-items:center; gap:8px
+}
+header { padding:20px 0; justify-content:space-between; border-bottom:1px solid var(--ink) }
+.brand { font: bold 22px var(--serif) }
+.brand svg { width:30px; height:30px; color:var(--rw); stroke-width:4 }
+small { font:13px Arial,sans-serif; color:var(--muted) }
+nav { gap:28px; font-size:14px }
+nav a { color:var(--ink); text-decoration:none }
+nav a svg:last-child { width:14px }
+section { padding:34px 0 }
+.eyebrow,.aside-head,.record-tag,dt,h4 { font:bold 12px/1.45 Arial,sans-serif; text-transform:uppercase }
+.eyebrow { color:var(--rw) }
+h1 { margin:6px 0; font:normal 44px/1.13 var(--serif) }
+h2 { font:normal 32px/1.2 var(--serif); margin:8px 0 18px }
+.lead,.muted,#count,footer,details p { color:var(--muted) }
+.intro,.actions,.actions a,.data-links,.download { display:flex; align-items:center; gap:8px }
+.intro,.data-links { justify-content:space-between; flex-wrap:wrap; gap:16px }
+.actions { gap:20px; font-size:14px; flex-wrap:wrap }
+.actions a,.download { font-weight:600; text-decoration:none }
+.actions a:hover,.download:hover { text-decoration:underline }
+.download { width:max-content }
+.actions .download { background:var(--rw); color:white; padding:9px 14px; border-radius:5px }
+.actions .download:hover { background:#075f57; text-decoration:none }
+[hidden] { display:none !important }
+.layout { display:grid; grid-template-columns:minmax(0,2.4fr) minmax(290px,1fr); gap:32px; align-items:start; margin-top:26px }
+#filters { display:grid; grid-template-columns:1fr 1fr 1.45fr 1.2fr 38px; gap:10px; align-items:end }
+label { font-size:12px; font-weight:600; color:var(--muted); min-width:0 }
+button,select { color:inherit; font:inherit; cursor:pointer; background:white }
+select,button:not(.score) { height:38px; border-radius:5px; border:1px solid #bec8c4; padding:0 6px; font:14px Arial,sans-serif; color:var(--ink) }
+select { width:100%; margin-top:4px; display:block; text-overflow:ellipsis }
+button:not(.score) { display:grid; place-items:center; width:38px }
+button:hover,select:hover { background:var(--soft) }
+:focus-visible { outline:3px solid #355cd6; outline-offset:1px }
+#count { font-size:13px; padding:12px 0 9px }
+table { width:100%; table-layout:fixed; border-collapse:collapse; font-size:14px; border-top:2px solid var(--ink) }
+td,th { text-align:left; padding:0; border-bottom:1px solid var(--rule) }
+th { font-weight:400 }
+th:first-child { width:36%; padding:0 8px 0 2px }
+thead th { font-size:13px; font-weight:600; color:var(--muted); vertical-align:bottom }
+thead th,thead th:first-child { padding-top:10px; padding-bottom:10px }
+thead th:not(:first-child) { padding-left:9px; vertical-align:top }
+.country { display:block; font:bold 20px var(--serif); color:var(--accent) }
+.scope-note { display:block; font-size:12px; font-weight:400; margin-top:3px }
+.review-note { display:block; color:var(--flag); font-weight:600 }
+#review { margin-top:14px; display:flex; flex-wrap:wrap; gap:12px }
+#review label { flex:1 1 152px }
+.rw { --accent:var(--rw); --tint:#e5f4ef }
+.eg { --accent:var(--eg); --tint:#fff0e8 }
+.num { font:12px monospace; color:var(--muted); margin-right:10px }
+.score { min-height:46px; padding:8px 9px; width:100%; border:0; border-radius:0;
+  display:grid; grid-template-columns:1fr 4ch 8px 35px; align-items:center; gap:4px;
+  font-weight:600; text-align:right; font-variant-numeric:tabular-nums }
+.score[aria-pressed=true] { background:var(--tint); box-shadow:inset 0 0 0 1px var(--accent) }
+.score:focus-visible { outline-offset:-3px }
+.track { background:#edf0ee; height:10px; margin-right:6px }
+.bar { display:block; height:100%; background:var(--accent) }
+strong { color:var(--flag); font:bold 18px var(--serif) }
+.dots { font:12px/1 Arial,sans-serif; white-space:nowrap; color:#465553 }
+.empty { padding:30px 6px; color:var(--muted); text-align:center }
+tfoot { border-top:2px solid var(--ink) }
+tfoot td { color:var(--accent); font:bold 24px var(--serif); padding:10px }
+tfoot th { font-weight:600 }
+.legend { flex-wrap:wrap; gap:6px 16px; padding:14px 0; font-size:12px; color:var(--muted) }
+.legend span { gap:4px }
+#gap { font:18px/1.45 var(--serif); margin:6px 0 20px }
+details { border-top:1px solid var(--rule); padding:14px 0; font-size:14px }
+summary { font-weight:600; cursor:pointer }
+details p { margin-top:8px }
+aside { border-top:3px solid var(--ink); background:var(--soft); position:sticky; top:12px }
+.aside-head { padding:15px 20px; border-bottom:1px solid var(--rule) }
+#record,#detail { padding:20px; font-size:14px; overflow-wrap:anywhere }
+.record-tag { color:var(--accent) }
+h3 { font:normal 23px/1.2 var(--serif); margin:7px 0 }
+h4 { margin:18px 0 6px }
+ul { padding-left:18px }
+li+li { margin-top:4px }
+.rule { border-top:1px solid var(--rule); padding-top:15px; margin-top:18px }
+.rule h4 { margin-top:0 }
+.rule ul { margin:6px 0 }
+.rule p+p,.muted { margin-top:10px }
+.rule b { color:var(--flag) }
+.muted { font-size:13px }
+#prediction,#checks,footer { border-top:1px solid var(--ink) }
+.forecast { display:grid; grid-template-columns:1fr 1fr; gap:36px }
+.claim { font:21px/1.45 var(--serif); margin-bottom:8px }
+dd { margin:4px 0 16px }
+.check-layout { display:grid; grid-template-columns:1fr 2fr; gap:36px }
+.check-layout p { color:var(--muted); font-size:14px; max-width:42ch }
+#check-list { margin:0; padding:0; list-style:none; font-size:14px }
+#check-list li { display:grid; grid-template-columns:50px 1fr; gap:12px; padding:10px 0; border-top:1px solid var(--rule); margin:0 }
+#check-list b { color:var(--rw) }
+#check-list .failed b,.failed,#error { color:var(--flag) }
+#error { border-left:3px solid; padding-left:12px; margin-top:16px }
+.data-links { border-top:1px solid var(--rule); margin-top:20px; font-size:14px; align-items:baseline }
+.data-links details { border:none; flex:1; min-width:0 }
+.data-links p { margin:8px 0 12px }
+pre { max-height:380px; overflow:auto; background:var(--soft); margin:0; padding:16px; font:13px/1.5 monospace;
+  white-space:pre-wrap; overflow-wrap:anywhere; tab-size:2 }
+footer { padding:20px 0; font-size:13px }
+footer p+p { margin-top:6px }
+dialog { width:min(440px,94%); max-height:88dvh; padding:0; border:0; color:inherit; border-radius:6px }
+dialog::backdrop { background:#0f211e70 }
+dialog button { margin-left:auto }
+@media(max-width:1150px) {
+  body { padding-inline:2.5% }
+  .layout { gap:18px }
+  .score { padding-inline:5px; gap:2px }
+  #filters { gap:5px }
+  select { font-size:13px }
+  table { font-size:13px }
+}
+@media(max-width:980px) {
+  .layout,.forecast { display:block }
+  .check-layout { grid-template-columns:1fr; gap:16px }
+  .check-layout p { max-width:none }
+  .check-layout h2 { margin-bottom:8px }
+  aside { display:none }
+  dl { margin-top:24px }
+  body { padding-inline:4% }
+}
+@media(max-width:720px) {
+  header { flex-wrap:wrap; gap:14px; padding:14px 0 }
+  nav { font-size:13px; gap:22px }
+  section { padding:22px 0 }
+  h1 { font-size:33px }
+  .lead { font-size:14px }
+  .actions { font-size:13px; gap:12px }
+  .actions .download { padding:8px 10px }
+  .data-links { display:block }
+  .data-links .download { padding-block:6px }
+  #filters { grid-template-columns:1fr 1fr; gap:9px }
+  #filters button { position:absolute; right:0; bottom:0; width:32px; height:32px }
+  #filters { position:relative; padding-bottom:40px }
+  #count { margin-top:-36px; width:calc(100% - 38px); min-height:42px; padding:7px 0; font-size:12px }
+  .layout { margin-top:16px }
+  th:first-child { width:39%; padding-right:4px; overflow-wrap:anywhere }
+  thead th:not(:first-child),tfoot td { padding-left:5px }
+  .country { font-size:17px }
+  .scope-note { font-size:11px; line-height:1.28 }
+  .num { display:block; font-size:10px }
+  tbody th { font-size:12px; line-height:1.25 }
+  .score { grid-template-columns:1fr 8px 32px; min-height:60px; padding:7px 5px; text-align:left }
+  .track { grid-column:1/-1; height:7px; margin:0 }
+  .dots { font-size:11px; text-align:right }
+  tfoot td { font-size:21px }
+  tfoot th { font-size:12px }
+  .legend { gap:8px }
+}
 </style>
 </head>
 <body>
-
 <header>
-  <div class="slug">RENDERING AS AUDIT · PUBLIC DEMONSTRATION</div>
-  <h1>Compare-view as audit instrument</h1>
-  <p class="subtitle">Interactive demonstration accompanying <em>Rendering as Audit: Interactive Visualization as Methodological Verification for Composite-Index and Expert-Coded Research</em> (Brandes, 2026).</p>
+  <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21v-6"/><path d="M12 21V3"/><path d="M19 21V9"/></svg> Rendering as Audit <small>v2</small></div>
+  <nav>
+    <a href="#prediction"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 22h2a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v2.85"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M8 14v2.2l1.6 1"/><circle cx="8" cy="16" r="6"/></svg>Prediction E-1</a>
+    <a href="https://ssrn.com/abstract=6612663"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>Working paper <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
+  </nav>
 </header>
-
-<div class="intro">
-  <p>This page is the artifact the paper's argument requires. The paper claims that for scored-measurement research, verification can be embedded in the rendered presentation rather than housed in separate codebooks and appendices. A static PDF cannot demonstrate that claim against itself. This page can.</p>
-  <p>Each element below implements one of the paper's five design principles. <strong>Hover over confidence dots</strong> to see the source base supporting a component score (Principle 2). <strong>Hover over the</strong> <span style="color: var(--flag); font-weight: 700;">†</span> <strong>flag</strong> on line 9 to see the protocol rule that auto-triggered (Principle 3). The component decomposition is always visible (Principle 1); the mirror-column layout enables direct cross-case inspection (Principle 4); the prediction registry below displays testable disconfirmation conditions (Principle 5).</p>
-  <p>The invitation is the one §9 of the paper makes explicit: evaluate whether the affordances claimed in §6 of the paper are delivered in practice by this artifact. If they are, the paper's own methodology passes its own audit test. If they are not, the claim is refuted in the medium it describes.</p>
-</div>
-
-<h2><span class="section-num">REGIME PANEL · CALIBRATION EXERCISE 2024-2026</span>Rwanda vs. Egypt: component decomposition</h2>
-<p class="section-sub">Composite coordination-overhead variable κ, decomposed into nine empirically-scored components. Confidence indicators and protocol flags rendered at the measurement point.</p>
-
-<div class="compare-grid" id="compareGrid">
-  <div class="hdr">COMPONENT</div>
-  <div class="hdr case-hdr">Rwanda<span class="case-meta">post-conflict RPF hegemony</span></div>
-  <div class="hdr case-hdr">Egypt<span class="case-meta">military-bureaucratic restoration</span></div>
-  <!-- rows injected by JS -->
-</div>
-
-<div class="kappa-row">
-  <div class="kappa-label">κ (composite, sum of 9 lines)</div>
-  <div class="kappa-value">0.58</div>
-  <div class="kappa-value">0.61</div>
-</div>
-
-<div class="legend">
-  <div class="legend-item"><span class="legend-label">Confidence:</span> <span class="conf" style="cursor:default"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span> high</div>
-  <div class="legend-item"><span class="conf" style="cursor:default"><span class="dot"></span><span class="dot"></span><span class="dot dot-off"></span></span> medium</div>
-  <div class="legend-item"><span class="conf" style="cursor:default"><span class="dot"></span><span class="dot dot-off"></span><span class="dot dot-off"></span></span> low</div>
-  <div class="legend-item"><span class="legend-label"><span style="color:var(--flag)">†</span> merged-unresolved:</span> protocol-triggered flag (hover on line 9 for rule text)</div>
-</div>
-
-<div id="inspector" class="inspector empty">
-  Hover a confidence indicator or the flag marker to inspect the verification apparatus for that component.
-</div>
-
-<div class="principle-marks">
-  <span>Principle 1 · decomposition visibility</span>
-  <span>Principle 2 · source provenance at measurement point</span>
-  <span>Principle 3 · protocol logic embedded in rendering</span>
-  <span>Principle 4 · cross-case comparison</span>
-</div>
-
-<h2><span class="section-num">PREDICTION REGISTRY · SEALED</span>Egypt — E-1</h2>
-<p class="section-sub">Demonstration of Principle 5: prediction and its testable disconfirmation conditions co-located in the rendered output.</p>
-
-<div class="prediction">
-  <div class="prediction-id">PREDICTION E-1 · SEALED 2024-09-12 · REVIEW CADENCE ANNUAL</div>
-  <div class="prediction-claim"><strong>Claim:</strong> Sisi completes the 2024–2030 term. Probability estimate: 80–88%.</div>
-  <dl class="prediction-grid">
-    <dt>Disconfirmation</dt>
-    <dd>Sisi incapacity + disputed succession; regime change; forced transition before term completion</dd>
-    <dt>Review cadence</dt>
-    <dd>Annual, with triggered review on any disconfirming event</dd>
-    <dt>Next scheduled review</dt>
-    <dd>2026-09-12</dd>
-    <dt>Status</dt>
-    <dd>Active — no disconfirming conditions observed as of rendering date</dd>
-  </dl>
-</div>
-
-<div class="principle-marks">
-  <span>Principle 5 · falsification criteria rendered as testable conditions</span>
-</div>
-
+<main>
+  <section aria-labelledby="heading">
+    <div class="intro">
+      <div>
+        <div class="eyebrow">Figure 1 &nbsp; / &nbsp; Regime stability</div>
+        <h1 id="heading">Coordination overhead</h1>
+        <p class="lead">Rwanda and Egypt compared across nine components of the composite score κ.</p>
+      </div>
+      <div class="actions">
+        <a id="check-link" href="#checks" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 5 2 2 4-4M3 12l2 2 4-4m-6 9 2 2 4-4M13 6h8m-8 7h8m-8 7h8"/></svg><span id="check-count"></span></a>
+        <a class="download" download="rendering-as-audit-v2.json" title="All 18 records, excluding personal notes" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>Download JSON</a>
+      </div>
+    </div>
+    <p id="error" role="alert" hidden></p>
+    <noscript>The comparison requires JavaScript. Figure 1 is also in the linked paper.</noscript>
+    <div class="layout">
+      <div class="panel">
+        <form id="filters" aria-label="Panel filters">
+          <label>Cases<select id="cases"><option value="both">Both cases</option><option value="rw">Rwanda</option><option value="eg">Egypt</option><optgroup label="Your scope notes"><option value="edge">Boundary</option><option value="inside">In scope</option><option value="unset">Unmarked</option></optgroup></select></label>
+          <label>Confidence<select id="confidence"><option value="">All levels</option><option value="3">High</option><option value="2">Medium</option><option value="1">Low</option></select></label>
+          <label>Protocol<select id="protocol"><option value="">All records</option><option value="mu">† Merged-unresolved</option><option value="unknown">Not assessed</option></select></label>
+          <label>Comparison<select id="difference"><option value="">All differences</option><option value="1">Egypt higher</option><option value="-1">Rwanda higher</option><option value="0">Equal scores</option></select></label>
+          <button type="reset" title="Reset filters" aria-label="Reset filters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
+        </form>
+        <div id="count" role="status"></div>
+        <table aria-label="Coordination overhead by component">
+          <thead id="columns"></thead>
+          <tbody id="rows"></tbody>
+          <tfoot id="totals"></tfoot>
+        </table>
+        <div class="legend">
+          <span>Confidence</span>
+          <span><b class="dots">●●●</b> High</span>
+          <span><b class="dots">●●○</b> Medium</span>
+          <span><b class="dots">●○○</b> Low</span>
+          <span><strong>†</strong> Merged-unresolved</span>
+        </div>
+        <p id="gap"></p>
+        <details id="scope" open>
+          <summary>Scope &amp; boundaries</summary>
+          <p>These are two examples of expert-coded composite measurement, not a representative sample. Neither case has a published scope-edge classification in Figure 1. An unresolved component does not place a country at the boundary of the model.</p>
+          <p>Filters describe these records only. They cannot establish systematic bias across regimes.</p>
+          <form id="review" autocomplete="off" aria-label="Personal scope notes">
+            <label>Rwanda · your assessment<select id="note-rw"><option value="unset">Unmarked</option><option value="edge">Boundary</option><option value="inside">In scope</option></select></label>
+            <label>Egypt · your assessment<select id="note-eg"><option value="unset">Unmarked</option><option value="edge">Boundary</option><option value="inside">In scope</option></select></label>
+          </form>
+          <p>Personal notes only. They are not part of the paper and are cleared on reload.</p>
+        </details>
+      </div>
+      <aside id="inspector" aria-label="Component record">
+        <div class="aside-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/></svg> Component record</div>
+        <div id="record" aria-live="polite"></div>
+      </aside>
+    </div>
+    <dialog aria-label="Component record" id="mobile">
+      <form method="dialog" class="aside-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/></svg> Component record<button aria-label="Close record" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></form>
+      <div id="detail"></div>
+    </dialog>
+  </section>
+  <section id="prediction" aria-labelledby="prediction-heading" hidden>
+    <div class="eyebrow">Prediction registry &nbsp; / &nbsp; Egypt</div>
+    <h2 id="prediction-heading">E-1 · Historical forecast</h2>
+    <div class="forecast">
+      <div>
+        <p class="claim" id="claim"></p>
+        <p>Original probability: <b id="probability"></b> · <span id="cadence"></span></p>
+        <p class="muted">The original demo labels this forecast sealed on <time id="seal"></time>. That date is reported, not independently verified here.</p>
+      </div>
+      <dl>
+        <dt>Original disconfirmation criteria</dt>
+        <dd id="criteria"></dd>
+        <dt>Review record</dt>
+        <dd id="review-record">The original demo listed <time id="scheduled"></time> for scheduled review and called for review on <span id="trigger"></span>. No review result is supplied here. Outcome unassessed.</dd>
+      </dl>
+    </div>
+  </section>
+  <section id="checks" aria-labelledby="checks-heading" hidden>
+    <div class="check-layout">
+      <div>
+        <div class="eyebrow">On load &nbsp; / &nbsp; Both cases</div>
+        <h2 id="checks-heading">Display checks</h2>
+        <p>These checks cover the full comparison before filtering. They do not verify the underlying evidence, the scoring method or the forecast.</p>
+      </div>
+      <ul id="check-list"></ul>
+    </div>
+    <div class="data-links" id="export" hidden>
+      <details>
+        <summary>Full dataset · JSON</summary>
+        <p>All 18 records, rule inputs and results, totals, E-1 and display checks. Filters and personal notes are excluded.</p>
+        <pre id="preview" tabindex="0" aria-label="Full dataset in JSON"></pre>
+      </details>
+      <a class="download" download="rendering-as-audit-v2.json">Download JSON</a>
+    </div>
+  </section>
+</main>
 <footer>
-  <p><strong>About this page.</strong> This is a minimal public demonstration of the five design principles proposed in Brandes (2026), <em>Rendering as Audit</em>. The scoring data shown here is drawn from the paper's illustration (§4). Source citations and confidence assessments are the author's, produced during the calibration exercise described in the paper.</p>
-  <p>The page is intentionally plain HTML with no tracking, no analytics, no build system. The source code is the methodology: use your browser's View Source (right-click → View Page Source, or Ctrl+U / Cmd+Option+U) to audit the rendering logic directly, per Principle 3. Source also available at <a href="https://github.com/AMBRA7592/rendering-as-audit">the project repository</a>. If the MU flag does not auto-trigger on line 9 for both cases, or if confidence indicators do not match the cited source bases, the implementation has failed and the claim is refuted.</p>
+  <p>Amadeus Brandes · <a href="https://doi.org/10.2139/ssrn.6612663">Rendering as Audit</a> · April 2026 working paper, §4 and §6.3</p>
+  <p>Scores and confidence are author judgments. Source summaries come from the <a id="original" href="https://github.com/AMBRA7592/rendering-as-audit/blob/56fe18b2235115f295af06a1a8b6c044c40ec691/index.html#L227-L291">original demo</a>, not a fresh evidence review. Reviewer performance has not been tested.</p>
 </footer>
-
 <script>
-// ============================================================
-// Data — drawn directly from the paper's illustration (§4).
-// Component values, confidence levels, source bases, and MU flag
-// triggers match the figure referenced in the paper.
-// ============================================================
-
+'use strict';
+// Values, confidence, summaries and rationales transcribed from v1.
+// The two sets of inputs below encode the judgments described in Figure 1;
+// they are not machine-inferred facts about institutions or evidence.
 const COMPONENTS = [
   { n: 1, name: "Surveillance & informants",
     rw: { v: 0.07, conf: 3, sources: ["HRW country reports 2023-2024", "State Department Human Rights Reports", "Academic monographs on post-1994 governance", "Domestic journalist testimony (exile)"] },
@@ -285,130 +308,376 @@ const COMPONENTS = [
     eg: { v: 0.12, conf: 3, sources: ["HRW", "Amnesty International", "EIPR (Egyptian Initiative for Personal Rights)", "ACLED carceral data", "Academic work on 2013-2024 detention"] } },
   { n: 9, name: "Elite coordination / patronage",
     rw: { v: 0.11, conf: 2, sources: ["Business press on Crystal Ventures", "Academic analyses of RPF economic network", "Regional investigative journalism"],
-      flag: "MU", flagReason: "Crystal Ventures aggregates RPF-linked commercial and military-commercial holdings; internal allocation between coordination function and economic-extraction function cannot be disaggregated from available sources." },
+      assessment: { dominantInstitution: true, mergedFunctions: true, allocationResolvable: false },
+      rationale: "Crystal Ventures aggregates RPF-linked commercial and military-commercial holdings; internal allocation between coordination function and economic-extraction function cannot be disaggregated from available sources." },
     eg: { v: 0.18, conf: 2, sources: ["Chatham House on military economy", "FDI Intelligence", "Transparency International Egypt", "Academic work on Egyptian Armed Forces Inc."],
-      flag: "MU", flagReason: "The Egyptian military-economic conglomerate (EAF-affiliated companies, National Service Projects Organization, etc.) aggregates coordination, industrial production, and patronage functions; sub-allocation exceeds audit authority given available sources." } }
+      assessment: { dominantInstitution: true, mergedFunctions: true, allocationResolvable: false },
+      rationale: "The Egyptian military-economic conglomerate (EAF-affiliated companies, National Service Projects Organization, etc.) aggregates coordination, industrial production, and patronage functions; sub-allocation exceeds audit authority given available sources." } }
 ];
 
-const INSPECTOR = document.getElementById('inspector');
 
-function renderConfDots(conf) {
-  const dots = [];
-  for (let i = 0; i < 3; i++) {
-    dots.push(`<span class="dot${i < conf ? '' : ' dot-off'}"></span>`);
+const CASES = {
+  rw: { name: 'Rwanda', description: 'Post-conflict RPF hegemony' },
+  eg: { name: 'Egypt', description: 'Military-bureaucratic restoration' }
+};
+const LEVELS = ['', 'Low', 'Medium', 'High'];
+const keys = Object.keys(CASES);
+const $ = id => document.getElementById(id);
+const MU = {
+  label: 'Merged-unresolved',
+  marker: '†',
+  rule: 'Mark † when one dominant institution combines functions and the available evidence cannot separate their shares.',
+  whenAll: { dominantInstitution: true, mergedFunctions: true, allocationResolvable: false },
+  results: { mu: 'All conditions match', clear: 'Complete assessment, condition not met', unknown: 'Missing or invalid assessment' },
+  basis: 'Interpretation of Figure 1 and the original rationales, not an independently validated scoring algorithm.'
+};
+const E1 = {
+  id: 'E-1', case: 'eg', claim: 'Sisi completes the 2024–2030 term.',
+  probabilityPercent: [80, 88],
+  reportedSeal: '2024-09-12', sealIndependentlyVerified: false,
+  disconfirmation: ['Sisi incapacity + disputed succession', 'regime change', 'forced transition before term completion'],
+  cadence: 'Annual', reviewTrigger: 'any disconfirming event',
+  scheduledReviewInOriginal: '2026-09-12', reviewResult: null, outcome: 'unassessed'
+};
+
+function renderForecast() {
+  $('claim').textContent = E1.claim;
+  $('probability').textContent = E1.probabilityPercent.join('–') + '%';
+  $('cadence').textContent = E1.cadence + ' review';
+  $('trigger').textContent = E1.reviewTrigger;
+  $('criteria').textContent = E1.disconfirmation.join('; ');
+  const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
+  for (const [id, value] of [['seal', E1.reportedSeal], ['scheduled', E1.scheduledReviewInOriginal]]) {
+    $(id).dateTime = value;
+    $(id).textContent = date.format(new Date(value));
   }
-  return dots.join('');
+  $('prediction').hidden = false;
 }
 
-function renderRow(c) {
-  const barWidthRw = Math.round(c.rw.v * 900);
-  const barWidthEg = Math.round(c.eg.v * 900);
-  const isFlag = c.rw.flag || c.eg.flag;
-  const isZero = c.rw.v === 0 && c.eg.v === 0;
-  const rowClass = [
-    isFlag ? 'row-flag' : '',
-    isZero ? 'row-zero' : ''
-  ].filter(Boolean).join(' ');
-
-  const flagMarkRw = c.rw.flag ? `<span class="flag" data-case="rw" data-n="${c.n}" title="merged-unresolved flag">†</span>` : '';
-  const flagMarkEg = c.eg.flag ? `<span class="flag" data-case="eg" data-n="${c.n}" title="merged-unresolved flag">†</span>` : '';
-
-  const rwDisplay = c.rw.v === 0 ? '<span class="value-zero">0.00</span>' : c.rw.v.toFixed(2);
-  const egDisplay = c.eg.v === 0 ? '<span class="value-zero">0.00</span>' : c.eg.v.toFixed(2);
-
-  const rwBar = c.rw.v === 0
-    ? `<span style="color: var(--subtle); font-family: serif;">—</span>`
-    : `<div class="bar-container" style="width: 160px;"><div class="bar" style="width: ${barWidthRw}px;"></div></div>`;
-  const egBar = c.eg.v === 0
-    ? `<span style="color: var(--subtle); font-family: serif;">—</span>`
-    : `<div class="bar-container" style="width: 160px;"><div class="bar" style="width: ${barWidthEg}px;"></div></div>`;
-
-  return `
-    <div class="row-label ${rowClass}" style="padding: 10px 14px;">
-      <span class="row-num">${c.n}</span>${c.name}
-    </div>
-    <div class="cell ${rowClass}">
-      ${rwBar}
-      <div class="value">${rwDisplay}${flagMarkRw}</div>
-      <div class="conf" data-case="rw" data-n="${c.n}">${renderConfDots(c.rw.conf)}</div>
-    </div>
-    <div class="cell ${rowClass}">
-      ${egBar}
-      <div class="value">${egDisplay}${flagMarkEg}</div>
-      <div class="conf" data-case="eg" data-n="${c.n}">${renderConfDots(c.eg.conf)}</div>
-    </div>
-  `;
+// A missing assessment is not evidence that the protocol condition failed.
+function evaluateMU(input) {
+  const conditions = Object.entries(MU.whenAll);
+  if (!input || conditions.some(([key]) => typeof input[key] !== 'boolean')) return 'unknown';
+  return conditions.every(([key, required]) => input[key] === required) ? 'mu' : 'clear';
 }
 
-// Inject rows
-const grid = document.getElementById('compareGrid');
-const rowsHtml = COMPONENTS.map(renderRow).join('');
-grid.insertAdjacentHTML('beforeend', rowsHtml);
-
-// Inspector behavior
-const CONF_LABEL = { 3: 'high', 2: 'medium', 1: 'low' };
-
-function showSources(caseKey, n) {
-  const comp = COMPONENTS.find(c => c.n === Number(n));
-  if (!comp) return;
-  const data = comp[caseKey];
-  const caseName = caseKey === 'rw' ? 'Rwanda' : 'Egypt';
-  const confWord = CONF_LABEL[data.conf];
-
-  INSPECTOR.classList.remove('empty');
-  INSPECTOR.innerHTML = `
-    <div class="inspector-head">LINE ${comp.n} · ${caseName.toUpperCase()} · SOURCE PROVENANCE</div>
-    <div class="inspector-title">${comp.name}</div>
-    <div class="inspector-meta">Value: ${data.v.toFixed(2)} · Confidence: ${confWord} (${data.conf}/3)</div>
-    <ul class="inspector-sources">
-      ${data.sources.map(s => `<li>${s}</li>`).join('')}
-    </ul>
-    <div class="inspector-footer">Principle 2 — source provenance co-located with the measurement point. Confidence reflects source density and independence, not scoring certainty.</div>
-  `;
-}
-
-function showFlag(caseKey, n) {
-  const comp = COMPONENTS.find(c => c.n === Number(n));
-  if (!comp) return;
-  const data = comp[caseKey];
-  const caseName = caseKey === 'rw' ? 'Rwanda' : 'Egypt';
-
-  INSPECTOR.classList.remove('empty');
-  INSPECTOR.innerHTML = `
-    <div class="inspector-head" style="color: var(--flag);">PROTOCOL FLAG · MERGED-UNRESOLVED · ${caseName.toUpperCase()} LINE ${comp.n}</div>
-    <div class="inspector-title">${comp.name}</div>
-    <div class="inspector-meta">Flag auto-triggered by protocol rule — not manually applied</div>
-    <p style="margin-bottom: 10px;">${data.flagReason}</p>
-    <div class="inspector-footer">Principle 3 — protocol logic embedded in rendering. The flag appears as a rendering consequence of the scoring protocol's ambiguity-handling rule: when compositional ambiguity within a single dominant institution exceeds audit authority, the line receives the MU marker automatically.</div>
-  `;
-}
-
-function clearInspector() {
-  INSPECTOR.classList.add('empty');
-  INSPECTOR.innerHTML = 'Hover a confidence indicator or the flag marker to inspect the verification apparatus for that component.';
-}
-
-// Event delegation
-document.addEventListener('mouseover', (e) => {
-  const conf = e.target.closest('.conf');
-  const flag = e.target.closest('.flag');
-  if (conf && conf.dataset.case) {
-    showSources(conf.dataset.case, conf.dataset.n);
-  } else if (flag && flag.dataset.case) {
-    showFlag(flag.dataset.case, flag.dataset.n);
+// The illustration reports scores to hundredths. Sum in those units.
+function units(value) {
+  if (!Number.isFinite(value) || value < 0 || Math.round(value * 100) / 100 !== value) {
+    throw new Error('Expected a non-negative component with at most two decimal places.');
   }
+  return Math.round(value * 100);
+}
+function composite(records, key) {
+  if (records.length !== 9 || records.some((item, index) => item.n !== index + 1)) {
+    throw new Error('Expected all nine components in order.');
+  }
+  return records.reduce((sum, item) => sum + units(item[key].v), 0);
+}
+const fmt = value => (value / 100).toFixed(2);
+let totals, scale;
+const compact = window.matchMedia('(max-width:980px)');
+const delta = row => units(row.eg.v) - units(row.rw.v);
+const signed = value => (value > 0 ? '+' : '') + fmt(value);
+const dots = value => '●'.repeat(value) + '○'.repeat(3 - value);
+let selected = 'eg-9';
+
+function cell(row, key) {
+  const item = row[key];
+  const mu = evaluateMU(item.assessment) === 'mu';
+  const label = [CASES[key].name, row.name, item.v.toFixed(2), LEVELS[item.conf] + ' confidence'];
+  if (mu) label.push('Merged-unresolved');
+  return `<td class="${key}">
+    <button class="score" data-id="${key}-${row.n}" aria-label="${label.join(', ')}" aria-pressed="false">
+      <span class="track"><span class="bar" style="width:${100 * units(item.v) / scale}%"></span></span>
+      <span class="value">${item.v.toFixed(2)}</span><strong>${mu ? MU.marker : ''}</strong>
+      <span class="dots">${dots(item.conf)}</span>
+    </button>
+  </td>`;
+}
+
+function recordHTML(id) {
+  const [key, number] = id.split('-');
+  const row = COMPONENTS.find(r => r.n === Number(number));
+  const item = row[key];
+  const state = evaluateMU(item.assessment);
+  const assessment = item.assessment;
+  const answer = value => value ? 'Yes' : 'No';
+  const inputs = state === 'unknown'
+    ? '<p>No protocol assessment supplied. No marker does not mean the condition was ruled out.</p>'
+    : `<p><b>${state === 'mu' ? '† Merged-unresolved' : 'Condition not met'}</b></p>
+       <ul>
+         <li>One dominant institution: ${answer(assessment.dominantInstitution)}</li>
+         <li>Functions combined: ${answer(assessment.mergedFunctions)}</li>
+         <li>Allocation resolvable: ${answer(assessment.allocationResolvable)}</li>
+       </ul>
+       <p>${item.rationale || ''}</p>
+       <p class="muted">These inputs interpret Figure 1 and the original rationale. Only the marker is computed.</p>`;
+  return `<div class="record-tag ${key}">${CASES[key].name} · Line ${row.n}</div>
+    <h3>${row.name}</h3>
+    <p>Score <b>${item.v.toFixed(2)}</b> · ${LEVELS[item.conf]} confidence</p>
+    <p class="muted">${CASES[key].description} · No published scope classification in Figure 1</p>
+    <h4>Author’s source summary</h4>
+    <ul>${item.sources.map(source => `<li>${source}</li>`).join('')}</ul>
+    <p class="muted">Confidence describes the reported source base, not certainty in the score.</p>
+    <div class="rule">
+      <h4>Protocol decision</h4>
+      ${inputs}
+      <p class="muted">Rule: ${MU.rule}</p>
+    </div>`;
+}
+
+function inspect(id, openDialog = false) {
+  selected = id;
+  for (const button of $('rows').querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(button.dataset.id === id));
+  }
+  $('record').innerHTML = id ? recordHTML(id) : '<p>No matching record.</p>';
+  if (compact.matches && openDialog) {
+    $('detail').innerHTML = $('record').innerHTML;
+    $('mobile').showModal();
+  }
+}
+
+function scopeNote(key) {
+  const note = $('note-' + key);
+  if (note.value === 'unset') return '';
+  return `<span class="review-note">Your note: ${note.selectedOptions[0].textContent}</span>`;
+}
+
+function render() {
+  const choice = $('cases').value;
+  const visible = keys.filter(k => choice === 'both' || choice === k || choice === $('note-' + k).value);
+  const paired = visible.length === 2;
+  $('difference').disabled = !paired;
+  if (!paired) $('difference').value = '';
+  if (!visible.length) {
+    $('columns').replaceChildren();
+    $('totals').replaceChildren();
+    $('rows').innerHTML = '<tr><td class="empty">No cases match your personal scope notes.</td></tr>';
+    $('count').textContent = '0 of 9 components · 0 cases';
+    $('gap').textContent = '';
+    inspect(null);
+    return;
+  }
+  const difference = $('difference').value;
+  const confidence = $('confidence').value;
+  const protocol = $('protocol').value;
+  const matches = data => (!confidence || data.conf === Number(confidence)) &&
+    (!protocol || protocol === evaluateMU(data.assessment));
+  const rows = COMPONENTS.filter(row =>
+    (!difference || Math.sign(delta(row)) === Number(difference)) &&
+    visible.some(k => matches(row[k])));
+  $('columns').innerHTML = '<tr><th scope="col">Component</th>' + visible.map(k =>
+    `<th scope="col" class="${k}"><span class="country">${CASES[k].name}</span>
+    <span class="scope-note">Figure 1: scope unclassified${scopeNote(k)}</span></th>`).join('') + '</tr>';
+  $('rows').innerHTML = rows.length ? rows.map(row =>
+    `<tr><th scope="row"><span class="num">${String(row.n).padStart(2, '0')}</span>${row.name}</th>
+      ${visible.map(key => cell(row, key)).join('')}</tr>`).join('') :
+    `<tr><td class="empty" colspan="${visible.length + 1}">No matching components in the published cases.</td></tr>`;
+  $('count').textContent = rows.length + ' of 9 components · ' +
+    (paired && (confidence || protocol) ? 'Either case may match; both shown' :
+      visible.length + (paired ? ' cases' : ' case'));
+  $('totals').innerHTML = '<tr><th scope="row">Full κ · all 9 lines</th>' + visible.map(k =>
+    `<td class="${k}">${fmt(totals[k])}</td>`).join('') + '</tr>';
+  const totalGap = totals.eg - totals.rw;
+  const largest = COMPONENTS.reduce((a,b) => Math.abs(delta(a)) >= Math.abs(delta(b)) ? a : b);
+  $('gap').textContent = paired ?
+    `Full difference (Egypt − Rwanda): ${signed(totalGap)}. Line ${largest.n}: ${signed(delta(largest))}; the other eight combined: ${signed(totalGap - delta(largest))}.` :
+    CASES[visible[0]].name + ' · ' + CASES[visible[0]].description;
+  const ids = rows.flatMap(row => visible.filter(key => matches(row[key])).map(k => k + '-' + row.n));
+  inspect(ids.includes(selected) ? selected : ids[0] || null);
+}
+
+// Targets transcribed separately from Figure 1. Never used to render the table.
+const FIGURE = {
+  rw: [7, 9, 4, 0, 3, 8, 4, 12, 11],
+  eg: [8, 5, 1, 0, 4, 9, 4, 12, 18],
+  totals: { rw: 58, eg: 61 }
+};
+
+// Inspect the actual unfiltered table once, not the current filter selection.
+function checkDisplay() {
+  const rows = [...$('rows').rows];
+  const cells = rows.flatMap((row, i) => keys.map((key, j) => {
+    const button = row.cells[j + 1]?.querySelector('.score');
+    return { i, key, button, item: COMPONENTS[i]?.[key], score: button?.querySelector('.value')?.textContent };
+  }));
+  const checks = [];
+  function check(id, description, passed) {
+    checks.push({ id, description, passed: Boolean(passed) });
+  }
+  check('rows', 'Nine components appear in order for Rwanda and Egypt.',
+    rows.length === 9 && keys.length === 2 &&
+    rows.every((row, i) => row.cells.length === 3 && row.cells[0].textContent ===
+      String(i + 1).padStart(2, '0') + COMPONENTS[i]?.name) &&
+    cells.every(({button, key, i}) => button?.dataset.id === key + '-' + (i + 1)) &&
+    [...$('columns').querySelectorAll('.country')].map(el => el.textContent).join('/') === 'Rwanda/Egypt');
+  check('scores', 'All 18 scores match Figure 1 and use a common bar scale.',
+    cells.length === 18 && cells.every(({score, button, i, key, item}) => {
+      const expected = FIGURE[key][i];
+      const width = button?.querySelector('.bar')?.style.width;
+      return score === fmt(expected) && item?.v === expected / 100 &&
+        width?.endsWith('%') && Math.abs(parseFloat(width) - 100 * expected / 18) < 0.001;
+    }));
+  check('totals', 'Displayed scores sum to 0.58 and 0.61, a difference of +0.03.',
+    keys.every(key => {
+      const column = cells.filter(cell => cell.key === key);
+      const sum = column.reduce((n, cell) => n + Math.round(Number(cell.score) * 100), 0);
+      return column.length === 9 && sum === FIGURE.totals[key] &&
+        $('totals').querySelector('.' + key)?.textContent === fmt(sum);
+    }) && $('gap').textContent.includes('(Egypt − Rwanda): +0.03.'));
+  check('sources', 'Each record has a source summary. Confidence dots match Figure 1.',
+    cells.length === 18 && cells.every(({button, i, item}) => {
+      const level = i === 2 || i === 8 ? 2 : 3;
+      return item?.conf === level && button?.querySelector('.dots')?.textContent === dots(level) &&
+        item.sources.length > 0 && item.sources.every(s => typeof s === 'string' && s.trim());
+    }));
+  check('protocol', 'Both line 9 markers follow the rule. The other 16 records are unassessed.',
+    cells.length === 18 && cells.every(({button, item, i}) =>
+      item && !('flag' in item) && !('flagReason' in item) &&
+      evaluateMU(item.assessment) === (i === 8 ? 'mu' : 'unknown') &&
+      (i !== 8 || item.rationale?.trim()) &&
+      button?.querySelector('strong')?.textContent === (i === 8 ? '†' : '')));
+  check('forecast', 'E-1 shows the forecast, criteria and review schedule without claiming an outcome.',
+    !$('prediction').hidden && $('claim').textContent === 'Sisi completes the 2024–2030 term.' &&
+    $('probability').textContent === '80–88%' && $('seal').dateTime === '2024-09-12' &&
+    $('cadence').textContent === 'Annual review' && $('scheduled').dateTime === '2026-09-12' &&
+    $('trigger').textContent === 'any disconfirming event' &&
+    E1.disconfirmation.length === 3 && E1.disconfirmation.every(c => c.trim() && $('criteria').textContent.includes(c)) &&
+    E1.reviewResult === null && E1.outcome === 'unassessed' &&
+    $('review-record').textContent.includes('No review result is supplied here. Outcome unassessed.'));
+  return checks;
+}
+
+function showChecks(checks) {
+  const passed = checks.filter(check => check.passed).length;
+  $('check-list').innerHTML = checks.map(check =>
+    `<li class="${check.passed ? '' : 'failed'}"><b>${check.passed ? 'Pass' : 'Fail'}</b><span>${check.description}</span></li>`
+  ).join('');
+  $('check-count').textContent = passed + '/' + checks.length + ' checks passed';
+  $('check-link').classList.toggle('failed', passed !== checks.length);
+  $('check-link').hidden = $('checks').hidden = false;
+}
+
+function buildDataset(checks) {
+  return {
+    schemaVersion: 2,
+    title: 'Rendering as Audit · Coordination overhead',
+    paper: { doi: '10.2139/ssrn.6612663', figure: 1 },
+    originalDemo: $('original').href,
+    scope: 'Full illustration. No filters or personal notes. Source summaries are author judgments.',
+    cases: CASES,
+    confidenceLevels: { 1: LEVELS[1], 2: LEVELS[2], 3: LEVELS[3] },
+    protocol: MU,
+    components: COMPONENTS.map(row => ({
+      n: row.n, name: row.name,
+      ...Object.fromEntries(keys.map(key => {
+        const {v, conf, sources, assessment, rationale} = row[key];
+        return [key, {score: v, confidence: conf, sources, assessment: assessment ?? null,
+          rationale: rationale ?? null, protocolResult: evaluateMU(assessment)}];
+      })),
+      egyptMinusRwanda: delta(row) / 100
+    })),
+    kappa: { rw: totals.rw / 100, eg: totals.eg / 100, egyptMinusRwanda: (totals.eg - totals.rw) / 100 },
+    prediction: E1,
+    initialDisplayChecks: checks
+  };
+}
+
+function prepareExport(checks) {
+  const json = JSON.stringify(buildDataset(checks), null, 2);
+  $('preview').textContent = json;
+  const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+  for (const link of document.querySelectorAll('a.download')) {
+    link.href = url;
+    link.hidden = false;
+  }
+  $('export').hidden = false;
+}
+
+$('review').reset();
+$('filters').reset();
+$('review').addEventListener('change', render);
+$('filters').addEventListener('change', render);
+$('filters').addEventListener('reset', event => {
+  event.preventDefault();
+  for (const select of event.currentTarget.querySelectorAll('select')) select.selectedIndex = 0;
+  selected = 'eg-9';
+  render();
 });
-
-document.addEventListener('click', (e) => {
-  const conf = e.target.closest('.conf');
-  const flag = e.target.closest('.flag');
-  if (conf && conf.dataset.case) {
-    showSources(conf.dataset.case, conf.dataset.n);
-  } else if (flag && flag.dataset.case) {
-    showFlag(flag.dataset.case, flag.dataset.n);
-  }
+$('rows').addEventListener('click', event => {
+  const button = event.target.closest('.score');
+  if (button) inspect(button.dataset.id, true);
 });
+$('rows').addEventListener('pointerover', event => {
+  if (compact.matches || event.pointerType !== 'mouse') return;
+  const target = event.target.closest('.dots, strong');
+  if (target) inspect(target.closest('.score').dataset.id);
+});
+compact.addEventListener('change', () => {
+  if (!compact.matches && $('mobile').open) $('mobile').close();
+});
+try {
+  totals = Object.fromEntries(keys.map(key => [key, composite(COMPONENTS, key)]));
+  scale = Math.max(1, ...COMPONENTS.flatMap(row => keys.map(k => units(row[k].v))));
+  render();
+  renderForecast();
+  const checks = checkDisplay();
+  showChecks(checks);
+  if (!checks.every(check => check.passed)) throw new Error('Display check failed.');
+  prepareExport(checks);
+} catch (error) {
+  $('error').textContent = 'The full comparison could not be verified. JSON download is unavailable.';
+  $('error').hidden = false;
+  console.error(error);
+}
 </script>
+<!-- Icons from Lucide.
+ISC License
 
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+- --
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
 </body>
 </html>

@@ -1,0 +1,210 @@
+[
+  {
+    "n": 1,
+    "name": "Surveillance & informants",
+    "rw": {
+      "v": 0.07,
+      "conf": 3,
+      "sources": [
+        "HRW country reports 2023-2024",
+        "State Department Human Rights Reports",
+        "Academic monographs on post-1994 governance",
+        "Domestic journalist testimony (exile)"
+      ]
+    },
+    "eg": {
+      "v": 0.08,
+      "conf": 3,
+      "sources": [
+        "Amnesty International reports",
+        "HRW MENA desk",
+        "Atlantic Council briefs",
+        "Mada Masr domestic reporting",
+        "Academic literature on Sisi-era security"
+      ]
+    }
+  },
+  {
+    "n": 2,
+    "name": "Ideological / personalist apparatus",
+    "rw": {
+      "v": 0.09,
+      "conf": 3,
+      "sources": [
+        "Official RPF publications",
+        "Scholarly analyses of Kagame-ism",
+        "Regional press analysis",
+        "Party congress proceedings"
+      ]
+    },
+    "eg": {
+      "v": 0.05,
+      "conf": 3,
+      "sources": [
+        "Analyses of post-2013 media consolidation",
+        "State media content analysis",
+        "Academic work on Sisi's public image"
+      ]
+    }
+  },
+  {
+    "n": 3,
+    "name": "Class legibility",
+    "rw": {
+      "v": 0.04,
+      "conf": 2,
+      "sources": [
+        "World Bank data",
+        "Crystal Ventures-linked business press coverage",
+        "Academic work on RPF economic networks"
+      ]
+    },
+    "eg": {
+      "v": 0.01,
+      "conf": 2,
+      "sources": [
+        "Chatham House on Egyptian military economy",
+        "IMF country reports"
+      ]
+    }
+  },
+  {
+    "n": 4,
+    "name": "Reproductive coordination",
+    "rw": {
+      "v": 0,
+      "conf": 3,
+      "sources": [
+        "Zero-confirmed: no RPF policy apparatus addressing reproduction; UN Women country report; demographic surveys"
+      ]
+    },
+    "eg": {
+      "v": 0,
+      "conf": 3,
+      "sources": [
+        "Zero-confirmed: no state reproductive policy beyond standard public-health; UN demographic data"
+      ]
+    }
+  },
+  {
+    "n": 5,
+    "name": "Border & exit closure",
+    "rw": {
+      "v": 0.03,
+      "conf": 3,
+      "sources": [
+        "UNHCR data",
+        "IOM migration reports",
+        "Diaspora-organization testimony"
+      ]
+    },
+    "eg": {
+      "v": 0.04,
+      "conf": 3,
+      "sources": [
+        "UNHCR Egypt",
+        "IOM",
+        "Human Rights First travel-ban documentation"
+      ]
+    }
+  },
+  {
+    "n": 6,
+    "name": "Information suppression",
+    "rw": {
+      "v": 0.08,
+      "conf": 3,
+      "sources": [
+        "CPJ country dossier",
+        "RSF Press Freedom Index",
+        "Freedom House Freedom of the Press",
+        "Academic analyses of 2008-2024 media environment"
+      ]
+    },
+    "eg": {
+      "v": 0.09,
+      "conf": 3,
+      "sources": [
+        "CPJ",
+        "Amnesty International",
+        "HRW",
+        "Freedom House",
+        "Mada Masr (domestic independent)"
+      ]
+    }
+  },
+  {
+    "n": 7,
+    "name": "Foreign-pariah overhead",
+    "rw": {
+      "v": 0.04,
+      "conf": 3,
+      "sources": [
+        "Sanctions tracking (OFAC/EU)",
+        "Chatham House regional briefings",
+        "UN Group of Experts on DRC reports"
+      ]
+    },
+    "eg": {
+      "v": 0.04,
+      "conf": 3,
+      "sources": [
+        "US-Egypt relations analyses (CRS)",
+        "EU-Egypt partnership documents",
+        "GCC relations briefings"
+      ]
+    }
+  },
+  {
+    "n": 8,
+    "name": "Security / carceral apparatus",
+    "rw": {
+      "v": 0.12,
+      "conf": 3,
+      "sources": [
+        "HRW",
+        "Amnesty International",
+        "UN Working Group on Arbitrary Detention",
+        "Academic analyses of RPF security sector"
+      ]
+    },
+    "eg": {
+      "v": 0.12,
+      "conf": 3,
+      "sources": [
+        "HRW",
+        "Amnesty International",
+        "EIPR (Egyptian Initiative for Personal Rights)",
+        "ACLED carceral data",
+        "Academic work on 2013-2024 detention"
+      ]
+    }
+  },
+  {
+    "n": 9,
+    "name": "Elite coordination / patronage",
+    "rw": {
+      "v": 0.11,
+      "conf": 2,
+      "sources": [
+        "Business press on Crystal Ventures",
+        "Academic analyses of RPF economic network",
+        "Regional investigative journalism"
+      ],
+      "flag": "MU",
+      "flagReason": "Crystal Ventures aggregates RPF-linked commercial and military-commercial holdings; internal allocation between coordination function and economic-extraction function cannot be disaggregated from available sources."
+    },
+    "eg": {
+      "v": 0.18,
+      "conf": 2,
+      "sources": [
+        "Chatham House on military economy",
+        "FDI Intelligence",
+        "Transparency International Egypt",
+        "Academic work on Egyptian Armed Forces Inc."
+      ],
+      "flag": "MU",
+      "flagReason": "The Egyptian military-economic conglomerate (EAF-affiliated companies, National Service Projects Organization, etc.) aggregates coordination, industrial production, and patronage functions; sub-allocation exceeds audit authority given available sources."
+    }
+  }
+]
